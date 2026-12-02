@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { configureApi } from "../client";
+import { api, configureApi } from "../client";
+import { playedCallBody } from "../mock/playedCall";
 import {
   useApproveSummary,
   useDeal,
@@ -51,7 +52,10 @@ describe("hooks over the mock backend", () => {
     expect(result.current.myDay.data?.items.map((i) => i.deal.id)).toContain("blue-harbor");
 
     await act(async () => {
-      await result.current.end.mutateAsync({ id: "call-blue-harbor-live" });
+      await result.current.end.mutateAsync({
+        id: "call-blue-harbor-live",
+        body: playedCallBody(await api.calls.scenario("call-blue-harbor-live")),
+      });
     });
     await act(async () => {
       await result.current.approve.mutateAsync("call-blue-harbor-live");

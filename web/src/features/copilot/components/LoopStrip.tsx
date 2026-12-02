@@ -42,7 +42,7 @@ export function LoopStrip({
   changesToday: number;
 }) {
   return (
-    <section aria-label="How Ember works" data-tour="copilot-loop">
+    <section aria-label="How Ember One works" data-tour="copilot-loop">
       <ol className="flex flex-col gap-2 lg:flex-row">
         <Step Icon={Eye} title="Reads" line="Deals, contacts and the timeline" />
         <Step

@@ -44,7 +44,7 @@ describe("the landing page", () => {
       /One working day/,
       /Everything a sales team needs/,
       /Built so a company can trust it/,
-      /See Ember run a real sales call/,
+      /See Ember One run a real sales call/,
     ]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
@@ -58,7 +58,7 @@ describe("the landing page", () => {
 
   it("describes the animated product picture for people who cannot see it", () => {
     renderHome();
-    expect(screen.getByRole("img", { name: /Not confirmed/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /labelled/ })).toBeInTheDocument();
   });
 
   it("keeps a signed-out visitor on the page", async () => {

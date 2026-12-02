@@ -29,6 +29,8 @@ export const LiveEvent = z.discriminatedUnion("type", [
     type: z.literal("card.start"),
     cardId: z.string(),
     source: SourceRef.nullable(),
+    /** How sure the answer is, 0 to 100. Not in the backend protocol yet. */
+    confidence: z.number().min(0).max(100).optional(),
   }),
   z.object({ ...base, type: z.literal("card.delta"), cardId: z.string(), text: z.string() }),
   z.object({ ...base, type: z.literal("card.end"), cardId: z.string() }),
@@ -54,6 +56,45 @@ export const LiveEvent = z.discriminatedUnion("type", [
     earlier: z.string(),
     now: z.string(),
   }),
+  // The demo story adds these. They are not in the backend protocol yet and are flagged for it:
+  // a client question marker (so a demo can jump to it), a suggestion from general knowledge, a hold
+  // for a question only a named role may answer, and the signals behind the call tracker.
+  z.object({
+    ...base,
+    type: z.literal("client.question"),
+    segmentId: z.string(),
+    route: z.enum(["knowledge_base", "general_knowledge", "sensitive"]),
+  }),
+  z.object({
+    ...base,
+    type: z.literal("card.general_knowledge"),
+    cardId: z.string(),
+    segmentId: z.string(),
+    question: z.string(),
+    answer: z.string(),
+    assumptions: z.array(z.string()),
+    confidence: z.number().min(0).max(100),
+    verifyWith: z.string(),
+  }),
+  z.object({
+    ...base,
+    type: z.literal("card.sensitive_hold"),
+    cardId: z.string(),
+    segmentId: z.string(),
+    question: z.string(),
+    needsRole: z.string(),
+    holdingLine: z.string(),
+    reason: z.string(),
+  }),
+  z.object({ ...base, type: z.literal("checklist.covered"), questionId: z.string() }),
+  z.object({
+    ...base,
+    type: z.literal("sentiment.update"),
+    /** From -1 (negative) to 1 (positive). */
+    score: z.number().min(-1).max(1),
+    note: z.string(),
+  }),
+  z.object({ ...base, type: z.literal("note.add"), noteId: z.string(), text: z.string() }),
 ]);
 export type LiveEvent = z.infer<typeof LiveEvent>;
 export type LiveEventType = LiveEvent["type"];

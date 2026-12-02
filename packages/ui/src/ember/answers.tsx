@@ -1,6 +1,14 @@
 "use client";
 
-import { Check, FileText, MessageCircleQuestion, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  ClipboardCopy,
+  FileText,
+  Lock,
+  MessageCircleQuestion,
+  SearchX,
+  TriangleAlert,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Button } from "../primitives/button";
@@ -49,13 +57,15 @@ function Card({
   children,
   className,
 }: {
-  edge: "glow" | "frost" | "smoke";
+  edge: "glow" | "frost" | "smoke" | "flare";
   ignite?: boolean;
   label: string;
   children: ReactNode;
   className?: string | undefined;
 }) {
-  const edgeColour = { glow: "bg-glow", frost: "bg-frost", smoke: "bg-smoke" }[edge];
+  const edgeColour = { glow: "bg-glow", frost: "bg-frost", smoke: "bg-smoke", flare: "bg-flare" }[
+    edge
+  ];
   return (
     <article
       aria-label={label}
@@ -87,10 +97,13 @@ export function AnswerCard({
   ignite = streaming,
   feedback: controlled,
   onFeedback,
+  confidence,
   className,
 }: {
   answer: string;
   source?: Source | undefined;
+  /** How sure the answer is, 0 to 100. Shown beside the source. */
+  confidence?: number | undefined;
   /** True when the card has just arrived: the edge ignites and the text streams in. */
   streaming?: boolean;
   /** Ignite the edge without streaming the text, for text that is already arriving piece by piece. */
@@ -113,6 +126,7 @@ export function AnswerCard({
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         {source ? <SourceChip source={source} /> : null}
+        {confidence !== undefined ? <Confidence value={confidence} /> : null}
         <div className="flex items-center gap-1" role="group" aria-label="Was this answer right?">
           {feedback ? (
             <p role="status" className="flex items-center gap-1.5 text-detail text-coal">
@@ -243,5 +257,143 @@ export function NextQuestion({
         {asked ? "Marked as asked" : "Mark as asked"}
       </Button>
     </div>
+  );
+}
+
+/** A confidence figure with a plain word beside it, so it is not read from colour or number alone. */
+export function Confidence({ value }: { value: number }) {
+  const word = value >= 80 ? "High" : value >= 55 ? "Medium" : "Low";
+  return (
+    <span className="inline-flex items-center gap-1.5 text-detail text-coal">
+      <span className="font-medium">Confidence</span>
+      <span>
+        {word}, {Math.round(value)}%
+      </span>
+    </span>
+  );
+}
+
+export type CardAction = {
+  label: string;
+  onClick: () => void;
+  done?: string | undefined;
+  busy?: boolean;
+};
+
+function Actions({ actions }: { actions: CardAction[] }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Actions">
+      {actions.map((action) =>
+        action.done ? (
+          <p
+            key={action.label}
+            role="status"
+            className="flex items-center gap-1.5 text-detail text-coal"
+          >
+            <Check aria-hidden="true" className="size-3.5 text-moss" />
+            {action.done}
+          </p>
+        ) : (
+          <Button
+            key={action.label}
+            size="sm"
+            onClick={action.onClick}
+            disabled={action.busy === true}
+          >
+            {action.label}
+          </Button>
+        ),
+      )}
+    </div>
+  );
+}
+
+/**
+ * The knowledge base had nothing, so this is a suggestion from general knowledge. It says so, shows what
+ * it assumed, and asks the rep to verify before committing to anything.
+ */
+export function GeneralKnowledgeCard({
+  question,
+  answer,
+  assumptions,
+  confidence,
+  verifyWith,
+  actions,
+  className,
+}: {
+  question: string;
+  answer: string;
+  assumptions: string[];
+  confidence: number;
+  verifyWith: string;
+  actions: CardAction[];
+  className?: string;
+}) {
+  return (
+    <Card edge="smoke" label="General knowledge suggestion" className={className}>
+      <p
+        role="status"
+        className="flex items-center gap-2 rounded-control border border-cinder bg-ash px-3 py-1.5 text-detail font-medium text-coal"
+      >
+        <SearchX aria-hidden="true" className="size-4 shrink-0 text-smoke" />
+        Not found in our knowledge base
+      </p>
+      <p className="mt-3 text-detail text-smoke">Question</p>
+      <p className="max-w-[60ch] text-sm text-coal">&ldquo;{question}&rdquo;</p>
+      <p className="mt-3 text-detail text-smoke">Suggested answer, from general knowledge</p>
+      <p className="max-w-[60ch] text-base font-medium leading-[1.45] text-coal">{answer}</p>
+      <p className="mt-3 text-detail text-smoke">Assumptions</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-coal">
+        {assumptions.map((a) => (
+          <li key={a}>{a}</li>
+        ))}
+      </ul>
+      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-detail text-coal">
+        <Confidence value={confidence} />
+        <span className="font-medium">Verify before committing</span>
+        <span className="text-smoke">Check with {verifyWith}</span>
+      </p>
+      <Actions actions={actions} />
+    </Card>
+  );
+}
+
+/** A question only a named role may answer. The rep gets a holding line and a task is created. */
+export function SensitiveHoldCard({
+  needsRole,
+  question,
+  holdingLine,
+  reason,
+  actions,
+  className,
+}: {
+  needsRole: string;
+  question: string;
+  holdingLine: string;
+  reason: string;
+  actions: CardAction[];
+  className?: string;
+}) {
+  return (
+    <Card edge="flare" label="Needs confirmation" className={className}>
+      <p
+        role="status"
+        className="flex items-center gap-2 rounded-control border border-flare/40 bg-ash px-3 py-1.5 text-detail font-medium text-coal"
+      >
+        <Lock aria-hidden="true" className="size-4 shrink-0 text-flare" />
+        Needs confirmation from {needsRole}
+      </p>
+      <p className="mt-3 text-detail text-smoke">Question</p>
+      <p className="max-w-[60ch] text-sm text-coal">&ldquo;{question}&rdquo;</p>
+      <p className="mt-3 text-detail text-smoke">Say this for now</p>
+      <p className="max-w-[60ch] text-base font-medium leading-[1.45] text-coal">
+        &ldquo;{holdingLine}&rdquo;
+      </p>
+      <p className="mt-2 flex items-start gap-1.5 text-detail text-smoke">
+        <ClipboardCopy aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        {reason}
+      </p>
+      <Actions actions={actions} />
+    </Card>
   );
 }

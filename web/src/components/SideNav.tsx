@@ -69,7 +69,7 @@ export function SideNav({ role, demoControls }: { role: Role; demoControls?: Rea
       <div className="flex h-16 items-center gap-3 px-4">
         <BrandMark />
         <span className={cn("text-lg font-semibold tracking-tight", collapsed && "sr-only")}>
-          Ember
+          Ember One
         </span>
       </div>
 

@@ -15,7 +15,7 @@ export function ActivityScreen() {
       <PageHeader
         eyebrow="Copilot"
         heading="Activity"
-        description="Every change Ember made on a deal, who approved it and when. Nothing is applied without a name on it."
+        description="Every change Ember One made on a deal, who approved it and when. Nothing is applied without a name on it."
         actions={
           <Segmented
             label="Show"
@@ -23,7 +23,7 @@ export function ActivityScreen() {
             onValueChange={setFilter}
             options={[
               { value: "all", label: "Everything" },
-              { value: "copilot", label: "Suggested by Ember" },
+              { value: "copilot", label: "Suggested by Ember One" },
               { value: "manual", label: "Done by hand" },
             ]}
           />

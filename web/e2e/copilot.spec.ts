@@ -29,7 +29,7 @@ for (const scheme of ["light", "dark"] as const) {
         .getByRole("link", { name: "Copilot", exact: true })
         .click();
       await expect(page).toHaveURL(/\/copilot$/);
-      await expect(page.getByText("Ember suggests")).toBeVisible();
+      await expect(page.getByText("Ember One suggests")).toBeVisible();
       await axeClean(page);
 
       await page.getByRole("button", { name: "Approve" }).first().click();

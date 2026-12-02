@@ -143,7 +143,7 @@ function Editor({
       <p className="text-detail text-smoke">
         {sent
           ? "Logged on the opportunity as an email."
-          : "Sends from your Outlook account. In this demo, nothing leaves Ember."}
+          : "Sends from your Outlook account. In this demo, nothing leaves Ember One."}
       </p>
     </div>
   );

@@ -43,7 +43,8 @@ export const myDayHandlers = [
         });
 
       const calls = db.call
-        .findMany({ where: { status: { equals: "upcoming" } } })
+        .getAll()
+        .filter((c) => c.status !== "completed")
         .filter((c) => user.role !== "rep" || c.repId === user.id)
         .filter((c) => c.startsAt.slice(0, 10) === now.toISOString().slice(0, 10))
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt))

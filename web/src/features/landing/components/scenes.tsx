@@ -97,9 +97,9 @@ export function CallScene() {
           </div>
           <div className="lp-card lp-card-unsure lp-seq lp-seq-f">
             <span className="lp-card-kicker">
-              <ShieldCheck size={13} aria-hidden="true" /> Not confirmed
+              <ShieldCheck size={13} aria-hidden="true" /> Not in your documents
             </span>
-            <p>The documents do not say. Check with the team before promising.</p>
+            <p>General knowledge, not from your documents. Verify before committing.</p>
           </div>
         </div>
       </div>

@@ -46,7 +46,7 @@ export function DesignScreen() {
   return (
     <div className="min-h-screen bg-ash text-coal">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-cinder bg-paper px-6">
-        <h1 className="text-lg">Ember design system</h1>
+        <h1 className="text-lg">Ember One design system</h1>
         <div className="flex items-center gap-4">
           <Segmented
             label="Theme"

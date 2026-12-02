@@ -5,6 +5,7 @@ import {
   CallBrief,
   CallDetail,
   CallSummary,
+  CallReport,
   CardFeedbackBody,
   EndCallBody,
   LiveEvent,
@@ -23,6 +24,9 @@ import {
 } from "../logic";
 import { json, toBrief, toCall, toCard, toDraft, toSegment, toSummary, toTask } from "../mappers";
 import { composeDraft } from "../seed/drafts";
+import { buildReport } from "../report";
+import { BLUE_HARBOR_TICKETS } from "../seed/story/postCall";
+import { createTicket, readData } from "../tickets";
 import { scenarioFor } from "../seed/scenarios";
 import { draftSummaryFor } from "../seed/summaries";
 import { ApiError, notFound, route } from "./shared";
@@ -144,7 +148,112 @@ export const callHandlers = [
         nextAction: content.nextAction,
         blocker: content.blocker,
       });
+
+      // The call's work becomes tickets now, made by the assistant and waiting for a person to look at them.
+      const scripted = call.scenarioId === "blue-harbor";
+      const now = getNow();
+      const raisedLive = db.task
+        .findMany({ where: { dealId: { equals: call.dealId } } })
+        .filter((t) => readData(t).origin?.callId === call.id);
+      const ticketKeys = raisedLive.flatMap((t) => (t.key ? [t.key] : []));
+      const known = new Set(
+        db.task.findMany({ where: { dealId: { equals: call.dealId } } }).map((t) => t.title),
+      );
+      const fresh = (title: string) => !known.has(title) && known.add(title);
+      const awaiting = (text: string) => [
+        { id: nextId("a"), at: now.toISOString(), actor: { kind: "ai" as const, id: null }, text },
+      ];
+      if (scripted) {
+        for (const spec of BLUE_HARBOR_TICKETS) {
+          const line = (body.transcript ?? []).find(
+            (l) => l.speaker === "client" && l.text.includes(spec.quoteKey),
+          );
+          if (!line || !fresh(spec.title)) continue;
+          const row = createTicket({
+            dealId: call.dealId,
+            title: spec.title,
+            dueAt: addDays(now, spec.dueInDays).toISOString(),
+            ownerId: spec.ownerId,
+            source: "call_summary",
+            type: spec.type,
+            priority: spec.priority,
+            reporter: { kind: "ai", id: null },
+            description: spec.description,
+            data: {
+              needsReview: true,
+              activity: awaiting("Created by AI after the call, awaiting review"),
+              acceptance: spec.acceptance.map((text) => ({ id: nextId("ac"), text, done: false })),
+              origin: {
+                callId: call.id,
+                segmentId: `${call.id}-${line.id}`,
+                atSec: line.atSec,
+                speaker: line.name,
+                quote: line.text,
+              },
+            },
+          });
+          if (row.key) ticketKeys.push(row.key);
+        }
+      } else {
+        for (const c of content.commitments) {
+          if (!fresh(c.text)) continue;
+          const row = createTicket({
+            dealId: call.dealId,
+            title: c.text,
+            dueAt: c.dueAt,
+            ownerId: call.repId,
+            source: "call_summary",
+            reporter: { kind: "ai", id: null },
+            data: {
+              needsReview: true,
+              activity: awaiting("Created by AI after the call, awaiting review"),
+            },
+          });
+          if (row.key) ticketKeys.push(row.key);
+        }
+      }
+
+      const titles = new Map(
+        db.task.getAll().flatMap((t) => (t.key ? [[t.key, t.title] as [string, string]] : [])),
+      );
+      const report = buildReport({
+        callId: call.id,
+        scripted,
+        outcome: call.outcome ?? "",
+        transcript: (body.transcript ?? []).map((l) => ({ ...l, id: `${call.id}-${l.id}` })),
+        cards: body.cards ?? [],
+        sentiment: body.sentiment ?? [],
+        ticketKeys,
+        ticketTitles: titles,
+      });
+      db.profile.create({ id: `report:${call.id}`, kind: "report", json: json(report) });
       return toSummary(getSummary(call.id) ?? notFound("The summary"));
+    },
+  }),
+
+  route("get", "/calls/:id/report", {
+    run: ({ user, params }) => {
+      const call = visibleCall(user, params["id"] ?? "");
+      const row = db.profile.findFirst({ where: { id: { equals: `report:${call.id}` } } });
+      if (row) return CallReport.parse(JSON.parse(row.json));
+      // Calls that ended before the assistant existed have a transcript and cards but no report of their own.
+      const segments = db.segment
+        .findMany({ where: { callId: { equals: call.id } } })
+        .map(toSegment);
+      const cards = db.card.findMany({ where: { callId: { equals: call.id } } }).map(toCard);
+      if (call.status !== "completed") notFound("The report");
+      return CallReport.parse(
+        buildReport({
+          callId: call.id,
+          scripted: false,
+          outcome: call.outcome ?? "",
+          transcript: segments,
+          cards,
+          sentiment: [],
+          ticketKeys: [],
+          ticketTitles: new Map(),
+        }),
+      );
     },
   }),
 
@@ -187,24 +296,15 @@ export const callHandlers = [
         throw new ApiError(409, "already_approved", "This summary was already approved.");
       const summary = toSummary(row);
 
-      const createdTasks = [
-        ...summary.commitments.map((c) => ({ title: c.text, dueAt: c.dueAt })),
-        ...(summary.nextAction && !summary.commitments.some((c) => c.text === summary.nextAction)
-          ? [{ title: summary.nextAction, dueAt: addDays(getNow(), 2).toISOString() }]
-          : []),
-      ].map((t) =>
-        toTask(
-          db.task.create({
-            id: nextId("t"),
-            dealId: deal.id,
-            title: t.title,
-            dueAt: t.dueAt,
-            ownerId: call.repId,
-            status: "open",
-            source: "call_summary",
-          }),
-        ),
-      );
+      // The tasks were made when the call ended. Approving the summary does not make them again.
+      const reportRow = db.profile.findFirst({ where: { id: { equals: `report:${call.id}` } } });
+      const keys: string[] = reportRow
+        ? CallReport.parse(JSON.parse(reportRow.json)).ticketKeys
+        : [];
+      const createdTasks = keys.flatMap((key) => {
+        const task = db.task.findFirst({ where: { key: { equals: key } } });
+        return task ? [toTask(task)] : [];
+      });
 
       db.summary.update({ where: { callId: { equals: call.id } }, data: { status: "approved" } });
       db.call.update({
@@ -223,7 +323,7 @@ export const callHandlers = [
         userId: user.id,
         dealId: deal.id,
         action: "tasks_created",
-        summary: `Approved the call summary: ${createdTasks.length} ${createdTasks.length === 1 ? "task" : "tasks"} created`,
+        summary: `Approved the call summary: ${createdTasks.length} ${createdTasks.length === 1 ? "task" : "tasks"} from the call`,
         via: "copilot",
       });
       db.deal.update({

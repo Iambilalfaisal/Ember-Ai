@@ -45,6 +45,13 @@ export function TaskList({
               />
               <span className={done ? "text-smoke line-through" : "text-coal"}>{task.title}</span>
             </label>
+            <Link
+              href={`/tasks/${task.id}`}
+              aria-label={`Open ${task.title}`}
+              className="text-detail text-smoke underline underline-offset-2 hover:text-coal"
+            >
+              Open
+            </Link>
             {showCompany ? (
               <Link
                 href={`/deals/${task.dealId}`}

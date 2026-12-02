@@ -9,6 +9,7 @@ import { Api, setupMockBackend } from "./helpers/mockApi";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => "/my-day",
 }));

@@ -7,6 +7,7 @@ import { myDayHandlers } from "./myday";
 import { notificationHandlers } from "./notifications";
 import { reportHandlers } from "./reports";
 import { sessionHandlers } from "./session";
+import { storyHandlers } from "./story";
 import { teamHandlers } from "./team";
 
 export const handlers = [
@@ -20,6 +21,7 @@ export const handlers = [
   ...reportHandlers,
   ...notificationHandlers,
   ...copilotHandlers,
+  ...storyHandlers,
 ];
 
 export { answerQuestion, HOLDING_LINE } from "./knowledge";

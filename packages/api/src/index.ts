@@ -7,4 +7,5 @@ export * from "./hooks";
 export { ApiProvider } from "./provider/ApiProvider";
 export { ApiClientProvider } from "./provider/ApiClientProvider";
 export { setDemoLatency, isDemoMode } from "./demo";
+export { playedCallBody } from "./mock/playedCall";
 export { API_MODES, getApiMode, getApiBaseUrl, type ApiMode } from "./mode";

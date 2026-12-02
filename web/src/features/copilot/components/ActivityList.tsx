@@ -4,7 +4,7 @@ import Link from "next/link";
 import { dateTime } from "@/lib/format";
 import { ACTION_META } from "../copy";
 
-/** What changed, who approved it and whether Ember proposed it. */
+/** What changed, who approved it and whether Ember One proposed it. */
 export function ActivityList({ entries, label }: { entries: AuditEntry[]; label: string }) {
   return (
     <ol
@@ -38,7 +38,7 @@ export function ActivityList({ entries, label }: { entries: AuditEntry[]; label:
               <p className="text-sm text-smoke">{entry.summary}</p>
               <p className="mt-0.5 text-detail text-smoke">
                 {entry.via === "copilot"
-                  ? `Suggested by Ember, approved by ${entry.approvedBy}`
+                  ? `Suggested by Ember One, approved by ${entry.approvedBy}`
                   : `Done by ${entry.approvedBy}`}
                 {" · "}
                 {dateTime(entry.at)}

@@ -48,7 +48,7 @@ function Reveal({
 export function Marquee() {
   const items = [
     "Answers with sources",
-    "Not confirmed instead of guessing",
+    "Labelled when it is not from your documents",
     "Consent before listening",
     "Hidden from screen share",
     "Approved documents only",
@@ -126,7 +126,7 @@ const STEPS: Array<{ kicker: string; title: string; text: string; scene: ReactNo
   {
     kicker: "During the call",
     title: "Answer with proof",
-    text: "Technical answers appear on the call with the source document and section. When the documents do not say, Ember says Not confirmed instead of guessing.",
+    text: "Technical answers appear on the call with the source document and section. When the documents do not say, Ember One labels its suggestion as general knowledge, and holds anything sensitive for the person who can confirm it.",
     scene: <CallScene />,
   },
   {
@@ -151,7 +151,7 @@ export function Story() {
         <Reveal as="h2" className="lp-h2 lp-center">
           <span id="lp-story">One working day, from the first task to the forecast</span>
         </Reveal>
-        <p className="lp-sub lp-center">Follow a single deal through Ember.</p>
+        <p className="lp-sub lp-center">Follow a single deal through Ember One.</p>
         <div className="lp-story">
           <ol className="lp-steps">
             {STEPS.map((s, i) => (
@@ -296,12 +296,12 @@ function Stat({
 
 export function Proof() {
   return (
-    <section className="lp-section lp-section-tight" aria-label="Ember in numbers">
+    <section className="lp-section lp-section-tight" aria-label="Ember One in numbers">
       <div className="lp-wrap">
         <Reveal className="lp-stats">
           <Stat to={10} label="product areas, one workspace" />
           <Stat to={3} label="roles: rep, team lead, admin" />
-          <Stat to={0} from={9} label="answers without a source or a Not confirmed" />
+          <Stat to={0} from={9} label="answers without a source or a label" />
           <Stat to={5} label="minute guided tour of the live product" />
         </Reveal>
       </div>
@@ -313,12 +313,12 @@ const TRUST: Array<{ icon: LucideIcon; title: string; text: string }> = [
   {
     icon: BookOpen,
     title: "Approved documents only",
-    text: "Answers come from the company's own documents. If they do not say, Ember says Not confirmed.",
+    text: "Answers come from the company's own documents. If they do not say, Ember One says so and labels what it suggests instead.",
   },
   {
     icon: ShieldCheck,
     title: "Consent first",
-    text: "Recording consent is confirmed before Ember listens, and the panel is hidden from screen share.",
+    text: "Recording consent is confirmed before Ember One listens, and the panel is hidden from screen share.",
   },
   {
     icon: Settings,
@@ -367,7 +367,7 @@ export function FinalCta() {
           <span className="lp-ring lp-ring-b" aria-hidden="true" />
           <span className="lp-ring lp-ring-c" aria-hidden="true" />
           <h2 id="lp-final" className="lp-h2">
-            See Ember run a real sales call
+            See Ember One run a real sales call
           </h2>
           <p className="lp-sub">
             A five minute guided tour of the live product. Sample data, nothing is recorded.

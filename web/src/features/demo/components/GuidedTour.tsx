@@ -17,7 +17,7 @@ export const TOUR_STEPS: readonly Step[] = [
   {
     title: "Start with focus",
     value:
-      "A rep can hold dozens of leads. Ember hands Sam the four that need him today, each with the reason it is there.",
+      "A rep can hold dozens of leads. Ember One hands Sam the four that need him today, each with the reason it is there.",
     action: "Look at the list: every row says why it is here and what to do next.",
     say: "Instead of a spreadsheet, the rep gets a ranked list with a reason for each lead. Nothing is forgotten.",
     userId: "sam",
@@ -28,7 +28,7 @@ export const TOUR_STEPS: readonly Step[] = [
   {
     title: "The follow-up is already written",
     value:
-      "Ember drafts the reply from the notes of the last call, so a stalled lead is answered in a minute.",
+      "Ember One drafts the reply from the notes of the last call, so a stalled lead is answered in a minute.",
     action:
       "Open Meridian Robotics, read the notes, then view the draft and send it. Watch the count drop.",
     say: "One click and the follow-up is out. The number in the sidebar goes down.",
@@ -51,9 +51,9 @@ export const TOUR_STEPS: readonly Step[] = [
   {
     title: "Answers on the call, with proof",
     value:
-      "Ember listens and answers technical questions from the company's own documents and shows the source. If the documents do not say, it shows Not confirmed instead of guessing.",
+      "Ember One listens and answers technical questions from the company's own documents and shows the source. If the documents do not say, it offers a general-knowledge suggestion with a clear label, and holds anything sensitive for the right person.",
     action:
-      "Watch the cards arrive: an answer with its source, Not confirmed, the price objection and a contradiction.",
+      "Watch the cards arrive: an answer with its source, a labelled general-knowledge suggestion, and a held question that becomes a task.",
     say: "No guessing and no “I’ll get back to you”. Every answer carries a source the client can check.",
     userId: "sam",
     href: "/live/call-blue-harbor-live",

@@ -1,4 +1,4 @@
-import { api, configureApi } from "@ember/api";
+import { api, configureApi, playedCallBody } from "@ember/api";
 import { initialLiveState, liveReducer, LivePanel } from "@ember/live";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,6 +8,7 @@ import { useSession } from "@/lib/session";
 import { Api, setupMockBackend } from "./helpers/mockApi";
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/calls",
 }));
@@ -23,22 +24,8 @@ function renderAs(userId: string, ui: React.ReactNode) {
 /** Ends the Blue Harbor call the way the live screen does, so there is a draft summary to review. */
 async function endBlueHarbor() {
   configureApi({ baseUrl: "http://localhost/api", getUserId: () => "sam" });
-  await api.calls.end("call-blue-harbor-live", {
-    durationMin: 1,
-    transcript: [
-      { id: "seg-1", speaker: "client", name: "Tom Reyes", text: "How long?", atSec: 2 },
-    ],
-    cards: [
-      {
-        id: "card-security",
-        kind: "not_confirmed",
-        text: "I will confirm that in writing today.",
-        source: null,
-        atSec: 14,
-        verdict: null,
-      },
-    ],
-  });
+  const events = await api.calls.scenario("call-blue-harbor-live");
+  await api.calls.end("call-blue-harbor-live", playedCallBody(events));
 }
 
 describe("Calls", () => {
@@ -51,10 +38,9 @@ describe("Calls", () => {
       "href",
       "/calls/call-blue-harbor-live/prep",
     );
-    expect(within(list).getByRole("link", { name: /Open call for Blue Harbor/ })).toHaveAttribute(
-      "href",
-      "/calls/call-blue-harbor-intro",
-    );
+    expect(
+      within(list).getByRole("link", { name: /Open call for Blue Harbor Logistics, Intro call/ }),
+    ).toHaveAttribute("href", "/calls/call-blue-harbor-intro");
 
     await user.click(screen.getByRole("radio", { name: "Completed" }));
     await waitFor(() =>
@@ -86,8 +72,8 @@ describe("Call brief", () => {
   it("shows the plan and lets the rep start the scripted call", async () => {
     renderAs("sam", <BriefScreen callId="call-blue-harbor-live" />);
 
-    expect(await screen.findByText("Where things stand")).toBeInTheDocument();
-    expect(screen.getByText("How long does integration take with SAP?")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: /Questions to ask/ })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /Call snapshot/ })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Participants" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start call" })).toHaveAttribute(
       "href",
@@ -104,30 +90,111 @@ describe("Call brief", () => {
 });
 
 describe("Live panel", () => {
-  it("shows the newest card as the hero, earlier ones in history, and the next question", async () => {
-    const user = userEvent.setup();
+  async function playedToTheEnd() {
     renderAs("sam", <div />);
     configureApi({ baseUrl: "http://localhost/api", getUserId: () => "sam" });
     const events = await api.calls.scenario("call-blue-harbor-live");
-    const state = events.reduce(liveReducer, initialLiveState);
+    const { briefing } = await api.story.briefing("call-blue-harbor-live");
+    return { state: events.reduce(liveReducer, initialLiveState), checklist: briefing.questions };
+  }
+
+  it("shows the newest card as the hero, earlier ones in history, and the next question", async () => {
+    const user = userEvent.setup();
+    const { state, checklist } = await playedToTheEnd();
     const onFeedback = vi.fn();
 
-    render(<LivePanel state={state} elapsedSec={36} onFeedback={onFeedback} onAsked={vi.fn()} />);
+    render(
+      <LivePanel
+        state={state}
+        checklist={checklist}
+        elapsedSec={430}
+        onFeedback={onFeedback}
+        onAsked={vi.fn()}
+      />,
+    );
 
     expect(screen.getByText("Listening")).toBeInTheDocument();
     expect(screen.getByText("Hidden from screen share")).toBeInTheDocument();
+    // The last card is the held question: who must confirm, what to say now.
     const current = screen.getByRole("region", { name: "Current card" });
     expect(
-      within(current).getByText("This differs from what was said earlier"),
+      within(current).getByText("Needs confirmation from Commercial lead"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Which ERP version are you on today?")).toBeInTheDocument();
+    expect(
+      within(current).getByText(/I will confirm our position with our commercial lead/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Who else must agree before a first phase can start?"),
+    ).toBeInTheDocument();
 
     const history = screen.getByRole("region", { name: "Earlier cards" });
-    await user.click(within(history).getByRole("button", { name: /Answer/ }));
+    await user.click(
+      within(history)
+        .getAllByRole("button", { name: /Answer/ })
+        .at(-1)!,
+    );
     await user.click(await within(history).findByRole("button", { name: "Useful" }));
     expect(onFeedback).toHaveBeenCalledWith("card-integration", "useful");
+    // A knowledge base answer names its source and how sure it is.
+    expect(within(history).getByText(/Confidence/)).toBeInTheDocument();
 
-    expect(screen.getByRole("log", { name: "Transcript" })).toHaveTextContent("Thank you, Tom.");
+    expect(screen.getByRole("log", { name: "Transcript" })).toHaveTextContent("Thank you all.");
+  });
+
+  it("labels a suggestion from general knowledge and offers the three actions", async () => {
+    const user = userEvent.setup();
+    const { state } = await playedToTheEnd();
+    const onCardAction = vi.fn();
+    render(
+      <LivePanel
+        state={state}
+        elapsedSec={430}
+        onFeedback={vi.fn()}
+        onAsked={vi.fn()}
+        onCardAction={onCardAction}
+      />,
+    );
+    const history = screen.getByRole("region", { name: "Earlier cards" });
+    await user.click(
+      within(history)
+        .getAllByRole("button", { name: /General knowledge/ })
+        .at(-1)!,
+    );
+    const card = await within(history).findByRole("article", {
+      name: "General knowledge suggestion",
+    });
+    expect(within(card).getByText("Not found in our knowledge base")).toBeInTheDocument();
+    expect(within(card).getByText("Verify before committing")).toBeInTheDocument();
+    expect(within(card).getByText("Assumptions")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Create follow-up task" }));
+    expect(onCardAction).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "general_knowledge" }),
+      "task",
+    );
+    expect(
+      within(card).getByRole("button", { name: "Add to KB after verification" }),
+    ).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Copy" })).toBeInTheDocument();
+  });
+
+  it("tracks the discovery questions, talk ratio, sentiment, objections and notes", async () => {
+    const user = userEvent.setup();
+    const { state, checklist } = await playedToTheEnd();
+    render(
+      <LivePanel
+        state={state}
+        checklist={checklist}
+        elapsedSec={430}
+        onFeedback={vi.fn()}
+        onAsked={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole("tab", { name: /Call tracker/ }));
+    expect(screen.getByText(/7 of 8 covered/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^You \d+%, Client \d+%$/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Sentiment over the call" })).toBeInTheDocument();
+    expect(screen.getByText(/Another vendor quoted less/)).toBeInTheDocument();
+    expect(screen.getByText(/Liability and cap: held for the commercial lead/)).toBeInTheDocument();
   });
 });
 
@@ -151,13 +218,19 @@ describe("Review summary", () => {
     await user.click(within(dialog).getByRole("button", { name: "Approve" }));
 
     expect(
-      await screen.findByText(/3 tasks added, and the opportunity is updated/),
+      await screen.findByText(/tasks from this call, and the opportunity is updated/),
     ).toBeInTheDocument();
     expect(screen.getByText("Approved")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve summary" })).not.toBeInTheDocument();
 
     const tasks = await api.tasks.list({});
-    expect(tasks.filter((t) => t.task.source === "call_summary")).toHaveLength(3);
+    // The summary's tasks are now tickets, created by the AI, alongside the ones already on the board.
+    const created = tasks.filter(
+      (t) =>
+        t.task.source === "call_summary" &&
+        t.task.title === "Send the integration plan and the security answer today",
+    );
+    expect(created).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: "View follow-up draft" }));
     const sheet = await screen.findByRole("dialog");

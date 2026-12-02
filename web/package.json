@@ -2,7 +2,7 @@
   "name": "@ember/web",
   "version": "0.0.0",
   "private": true,
-  "description": "The Ember web app (Next.js). Routes live in src/app, features in src/features.",
+  "description": "The Ember One web app (Next.js). Routes live in src/app, features in src/features.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

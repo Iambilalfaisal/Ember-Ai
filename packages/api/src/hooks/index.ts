@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { api } from "../client";
 import type {
   EndCallBody,
+  LiveTaskBody,
   LogCallBody,
   NotificationPrefs,
   UpdateDealBody,
@@ -114,6 +115,11 @@ export const useSendDraft = () => useWrite((id: string) => api.drafts.send(id));
 export const useUpdateTask = () =>
   useWrite((v: { id: string; status: "open" | "done" }) => api.tasks.update(v.id, v.status));
 
+export const useCallReport = (id: string) =>
+  useQuery({ queryKey: keys.report(id), queryFn: () => api.calls.report(id) });
+export const useStartCall = () => useWrite((id: string) => api.calls.start(id));
+export const useLiveTask = () =>
+  useWrite((v: { callId: string; body: LiveTaskBody }) => api.story.liveTask(v.callId, v.body));
 export const useEndCall = () =>
   useWrite((v: { id: string; body?: EndCallBody }) => api.calls.end(v.id, v.body));
 export const useUpdateSummary = () =>
@@ -137,3 +143,25 @@ export const useUpdateSettings = () =>
   useWrite((body: UpdateSettingsBody) => api.settings.update(body));
 export const useMarkNotificationsRead = () => useWrite(() => api.notifications.markAllRead());
 export const useResetDemo = () => useWrite(() => api.session.reset());
+
+export const useBriefing = (callId: string) =>
+  useQuery({ queryKey: keys.briefing(callId), queryFn: () => api.story.briefing(callId) });
+export const useSource = (id: string | null) =>
+  useQuery({
+    queryKey: keys.source(id ?? ""),
+    queryFn: () => api.story.source(id ?? ""),
+    enabled: id !== null,
+  });
+export const useMembers = () => useQuery({ queryKey: keys.members, queryFn: api.story.members });
+export const useMember = (id: string) =>
+  useQuery({ queryKey: keys.member(id), queryFn: () => api.story.member(id) });
+export const useTickets = (filters: Parameters<typeof api.story.tickets>[0] = {}) =>
+  useQuery({ queryKey: keys.tickets(filters), queryFn: () => api.story.tickets(filters) });
+export const useTicket = (key: string) =>
+  useQuery({ queryKey: keys.ticket(key), queryFn: () => api.story.ticket(key) });
+export const useUpdateTicket = () =>
+  useWrite((v: { key: string; body: Parameters<typeof api.story.updateTicket>[1] }) =>
+    api.story.updateTicket(v.key, v.body),
+  );
+export const useAddComment = () =>
+  useWrite((v: { key: string; text: string }) => api.story.comment(v.key, v.text));

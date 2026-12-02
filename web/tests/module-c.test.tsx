@@ -9,6 +9,7 @@ import { useSession } from "@/lib/session";
 import { Api, setupMockBackend } from "./helpers/mockApi";
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/pipeline",
 }));
@@ -175,7 +176,7 @@ describe("Tasks", () => {
     renderAs("sam", <TasksScreen />);
 
     const list = await screen.findByRole("list", { name: "Tasks" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(6);
     const overdue = within(list).getByText("Send the integration timeline to Tom").closest("li");
     expect(within(overdue as HTMLElement).getByText("Overdue")).toBeInTheDocument();
 
@@ -185,7 +186,7 @@ describe("Tasks", () => {
     await waitFor(() =>
       expect(
         within(screen.getByRole("list", { name: "Tasks" })).getAllByRole("listitem"),
-      ).toHaveLength(3),
+      ).toHaveLength(5),
     );
 
     await user.click(screen.getByRole("radio", { name: "Done" }));

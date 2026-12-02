@@ -12,6 +12,7 @@ import { Api, setupMockBackend } from "./helpers/mockApi";
 const router = { push: vi.fn(), replace: vi.fn() };
 let pathname = "/my-day";
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => router,
   usePathname: () => pathname,
 }));
@@ -197,7 +198,7 @@ describe("sign in", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
     const buttons = await screen.findAllByRole("button", { name: /^Sign in as/ });
-    expect(buttons).toHaveLength(4);
+    expect(buttons).toHaveLength(7);
 
     await user.click(screen.getByRole("button", { name: /Alex Morgan/ }));
     expect(useSession.getState().userId).toBe("alex");

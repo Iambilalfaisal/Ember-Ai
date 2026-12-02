@@ -6,10 +6,12 @@ import {
   CallTimer,
   ConsentStatus,
   ContradictionAlert,
+  GeneralKnowledgeCard,
   ListeningIndicator,
   NextQuestion,
   NotConfirmedCard,
   ObjectionCard,
+  SensitiveHoldCard,
   ShareStatus,
   SourceChip,
   TranscriptStream,
@@ -110,6 +112,29 @@ export function LiveCall() {
         <State label="Settled, with feedback">
           <div className="max-w-md">
             <AnswerCard answer={answer} source={source} />
+          </div>
+        </State>
+        <State label="General knowledge, labelled">
+          <div className="max-w-md">
+            <GeneralKnowledgeCard
+              question="How does a move from ECC to S/4HANA usually affect an integration?"
+              answer="Usually the interfaces are rebuilt against the new APIs instead of moved across."
+              assumptions={["Your cut-over is within about two quarters."]}
+              confidence={58}
+              verifyWith="Rafael Costa, Solutions Architect"
+              actions={[{ label: "Create follow-up task", onClick: () => undefined }]}
+            />
+          </div>
+        </State>
+        <State label="Sensitive, held for a person">
+          <div className="max-w-md">
+            <SensitiveHoldCard
+              needsRole="Commercial lead"
+              question="If the connector causes a missed delivery window, will you accept liability?"
+              holdingLine="That is set by the contract and I do not want to guess. I will confirm and come back to you in writing today."
+              reason="Liability and caps are contract terms. Nothing about them is in the knowledge base."
+              actions={[{ label: "Copy holding line", onClick: () => undefined }]}
+            />
           </div>
         </State>
         <State label="Not confirmed">

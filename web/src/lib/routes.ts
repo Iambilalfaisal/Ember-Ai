@@ -54,7 +54,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Copilot",
     icon: Sparkles,
     roles: EVERYONE,
-    description: "Your morning digest, what Ember suggests and what changed",
+    description: "Your morning digest, what Ember One suggests and what changed",
   },
   {
     href: "/my-day",
@@ -160,6 +160,8 @@ const OTHER_PAGES: { pattern: RegExp; title: string; roles: Role[] }[] = [
   { pattern: /^\/copilot\/activity$/, title: "Copilot activity", roles: EVERYONE },
   { pattern: /^\/knowledge\/test$/, title: "Test console", roles: EVERYONE },
   { pattern: /^\/deals\/[^/]+$/, title: "Opportunity", roles: EVERYONE },
+  { pattern: /^\/tasks\/[^/]+$/, title: "Ticket", roles: EVERYONE },
+  { pattern: /^\/team\/members\/[^/]+$/, title: "Team member", roles: ["lead", "admin"] },
   { pattern: /^\/calls\/[^/]+\/review$/, title: "Review summary", roles: EVERYONE },
   { pattern: /^\/calls\/[^/]+\/prep$/, title: "Call brief", roles: EVERYONE },
   { pattern: /^\/calls\/[^/]+$/, title: "Call", roles: EVERYONE },
@@ -182,7 +184,7 @@ export function titleFor(pathname: string): string {
   if (other) return other.title;
   const section = SETTINGS_SECTIONS.find((s) => pathname === `/settings/${s.slug}`);
   if (section) return section.label;
-  return NAV_ITEMS.find((i) => inSection(pathname, i.href))?.label ?? "Ember";
+  return NAV_ITEMS.find((i) => inSection(pathname, i.href))?.label ?? "Ember One";
 }
 
 /** Whether a role may open a path. Anything not in the rail follows its section. */

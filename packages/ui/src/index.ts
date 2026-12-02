@@ -1,7 +1,7 @@
-// The design system (FE1). Tokens, primitives and Ember components are exported from here.
+// The design system (FE1). Tokens, primitives and Ember One components are exported from here.
 // Import the styles once in the app: @import "@ember/ui/styles.css";
 
-export const APP_NAME = "Ember";
+export const APP_NAME = "Ember One";
 
 export { cn } from "./lib/cn";
 export { duration, easing, spring, reflow } from "./motion";
@@ -33,16 +33,20 @@ export { Skeleton } from "./primitives/skeleton";
 
 export { HeatIndicator, ReasonLine, SuggestedAction, HEAT_LABEL } from "./ember/attention";
 export type { Heat } from "./ember/attention";
+export { Sparkline } from "./ember/sparkline";
 export { StreamedText } from "./ember/streaming";
 export {
   SourceChip,
   AnswerCard,
+  Confidence,
+  GeneralKnowledgeCard,
+  SensitiveHoldCard,
   NotConfirmedCard,
   ObjectionCard,
   ContradictionAlert,
   NextQuestion,
 } from "./ember/answers";
-export type { Source, Feedback } from "./ember/answers";
+export type { Source, Feedback, CardAction } from "./ember/answers";
 export {
   ListeningIndicator,
   CallTimer,

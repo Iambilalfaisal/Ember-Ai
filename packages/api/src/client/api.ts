@@ -1,6 +1,13 @@
 import { z } from "zod";
 import {
   ActionResult,
+  BriefingBundle,
+  Source,
+  TeamMemberOverview,
+  Ticket,
+  CallReport,
+  type LiveTaskBody,
+  type UpdateTicketBody,
   ApproveSummaryResult,
   AuditEntry,
   Call,
@@ -96,6 +103,22 @@ export const api = {
     update: (id: string, status: "open" | "done") =>
       request(`/tasks/${id}`, { method: "PATCH", body: { status }, schema: Task }),
   },
+  story: {
+    briefing: (callId: string) => request(`/calls/${callId}/briefing`, { schema: BriefingBundle }),
+    source: (id: string) => request(`/sources/${id}`, { schema: Source }),
+    members: () => request("/team/members", { schema: z.array(TeamMemberOverview) }),
+    member: (id: string) => request(`/team/members/${id}`, { schema: TeamMemberOverview }),
+    tickets: (
+      filters: { column?: string; assigneeId?: string; callId?: string; q?: string } = {},
+    ) => request("/tickets", { query: filters, schema: z.array(Ticket) }),
+    ticket: (key: string) => request(`/tickets/${key}`, { schema: Ticket }),
+    updateTicket: (key: string, body: UpdateTicketBody) =>
+      request(`/tickets/${key}`, { method: "PATCH", body, schema: Ticket }),
+    comment: (key: string, text: string) =>
+      request(`/tickets/${key}/comments`, { method: "POST", body: { text }, schema: Ticket }),
+    liveTask: (callId: string, body: LiveTaskBody) =>
+      request(`/calls/${callId}/live-tasks`, { method: "POST", body, schema: Ticket }),
+  },
   team: {
     get: (filters: { ownerId?: string; status?: string; q?: string } = {}) =>
       request("/team", { query: filters, schema: TeamView }),
@@ -112,6 +135,8 @@ export const api = {
       } = {},
     ) => request("/calls", { query: filters, schema: z.array(Call) }),
     get: (id: string) => request(`/calls/${id}`, { schema: CallDetail }),
+    report: (id: string) => request(`/calls/${id}/report`, { schema: CallReport }),
+    start: (id: string) => request(`/calls/${id}/start`, { method: "POST", schema: Call }),
     brief: (id: string) => request(`/calls/${id}/brief`, { schema: CallBrief }),
     end: (id: string, body: EndCallBody = {}) =>
       request(`/calls/${id}/end`, { method: "POST", body, schema: CallSummary }),

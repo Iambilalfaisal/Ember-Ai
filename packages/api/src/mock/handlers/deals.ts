@@ -1,3 +1,4 @@
+import { moveTicket } from "../tickets";
 import { z } from "zod";
 import {
   ContactRow,
@@ -62,7 +63,7 @@ function createDeal(userId: string, body: CreateDealBody) {
     heat: "warm",
     status: "on_track",
     lastActivityAt: now,
-    lastActivityNote: "Added to Ember",
+    lastActivityNote: "Added to Ember One",
     nextAction: null,
     blocker: null,
     primaryContactId: contactId,
@@ -119,7 +120,7 @@ export const dealHandlers = [
         )
         .find((s) => s && s.keyPoints.length > 0);
       const upcoming = calls
-        .filter((c) => c.status === "upcoming")
+        .filter((c) => c.status !== "completed")
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
       const owner = deal.ownerId
         ? db.user.findFirst({ where: { id: { equals: deal.ownerId } } })
@@ -245,7 +246,7 @@ export const dealHandlers = [
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
           skipped.push({ row: i + 1, reason: "Email address is not valid" });
         } else if (seen.has(email)) {
-          skipped.push({ row: i + 1, reason: "Already in Ember" });
+          skipped.push({ row: i + 1, reason: "Already in Ember One" });
         } else {
           seen.add(email);
           createDeal(user.id, { ...r, contactEmail: email });
@@ -373,12 +374,14 @@ export const dealHandlers = [
 
   route("patch", "/tasks/:id", {
     body: UpdateTaskBody,
-    run: ({ params, body }) => {
-      const task = db.task.update({
-        where: { id: { equals: params["id"] ?? "" } },
-        data: { status: body.status },
+    run: ({ user, params, body }) => {
+      const row = db.task.findFirst({ where: { id: { equals: params["id"] ?? "" } } });
+      if (!row) notFound("The task");
+      const task = moveTicket(row, body.status === "done" ? "done" : "todo", {
+        kind: "user",
+        id: user.id,
       });
-      return Task.parse(task ?? notFound("The task"));
+      return Task.parse(task);
     },
   }),
 ];

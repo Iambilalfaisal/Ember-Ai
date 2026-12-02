@@ -156,12 +156,28 @@ export function CommandPalette() {
                     key={c.id}
                     value={`call ${c.company}`}
                     onSelect={() =>
-                      go(c.status === "upcoming" ? `/calls/${c.id}/prep` : `/calls/${c.id}`)
+                      go(
+                        c.status === "upcoming"
+                          ? `/calls/${c.id}/prep`
+                          : c.status === "live"
+                            ? `/live/${c.id}`
+                            : `/calls/${c.id}`,
+                      )
                     }
                     className={ITEM}
                   >
                     <span aria-hidden="true" className="size-4 shrink-0" />
-                    <Row hint={c.status === "upcoming" ? "Brief" : "Completed"}>{c.company}</Row>
+                    <Row
+                      hint={
+                        c.status === "upcoming"
+                          ? "Brief"
+                          : c.status === "live"
+                            ? "Live"
+                            : "Completed"
+                      }
+                    >
+                      {c.company}
+                    </Row>
                   </Command.Item>
                 ))}
               </Command.Group>

@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { playStoryCall } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 // FE9: layout at the supported widths, the live panel at its narrowest, and reduced motion.
@@ -57,7 +58,7 @@ test.describe("app screens at 1280 px", () => {
 
     await nav.getByRole("link", { name: "Settings", exact: true }).click();
     const sections = page.getByRole("navigation", { name: "Settings sections" });
-    await expect(sections.getByRole("link")).toHaveCount(6);
+    await expect(sections.getByRole("link")).toHaveCount(7);
     for (const label of await sections.getByRole("link").allInnerTexts()) {
       await sections.getByRole("link", { name: label }).click();
       await page.waitForTimeout(300);
@@ -74,7 +75,6 @@ test.describe("the live panel at its narrowest", () => {
     await signInAs(page, "Sam Okafor");
     await page.getByRole("link", { name: "Open the brief for Blue Harbor Logistics" }).click();
     await page.getByRole("link", { name: "Start call" }).click();
-    await page.getByRole("radio", { name: "2×" }).click();
 
     const panel = page.getByRole("complementary", { name: "Call assistant" });
     await expect(panel).toBeVisible();
@@ -83,7 +83,7 @@ test.describe("the live panel at its narrowest", () => {
       element.style.width = "380px";
       element.style.maxWidth = "380px";
     });
-    await expect(page.getByText("The script has finished.")).toBeVisible({ timeout: 40_000 });
+    await playStoryCall(page);
 
     const box = await panel.boundingBox();
     expect(box?.width).toBeLessThanOrEqual(380);
@@ -116,7 +116,9 @@ test.describe("reduced motion", () => {
     await page.getByRole("link", { name: "Start call" }).click();
 
     const panel = page.getByRole("complementary", { name: "Call assistant" });
-    await expect(panel.getByRole("region", { name: "Current card" })).toContainText(
+    await page.getByRole("radio", { name: "4×" }).click();
+    await page.getByRole("button", { name: "Next client question" }).click();
+    await expect(panel.getByRole("article", { name: "Answer" })).toContainText(
       "Integration runs in three phases",
       { timeout: 20_000 },
     );
@@ -166,7 +168,7 @@ test("the guided tour opens from the demo controls and moves the demo along", as
   await tour.getByRole("button", { name: "Next" }).click();
   await tour.getByRole("button", { name: "Next" }).click();
   await expect(page).toHaveURL(/\/calls\/call-blue-harbor-live\/prep$/);
-  await expect(page.getByText("Where things stand")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Call snapshot" })).toBeVisible();
 
   // Jump to the team lead's part: the tour switches the person for you.
   for (let i = 0; i < 3; i++) await tour.getByRole("button", { name: "Next" }).click();

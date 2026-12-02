@@ -29,7 +29,7 @@ export function SignInScreen() {
         <Aura className="-left-24 -right-auto top-1/3 size-96 bg-nav-accent/20" />
         <div className="relative flex items-center gap-3">
           <BrandMark className="size-10" />
-          <span className="text-xl font-semibold tracking-tight">Ember</span>
+          <span className="text-xl font-semibold tracking-tight">Ember One</span>
         </div>
         <div className="relative max-w-md">
           <p className="text-3xl font-semibold">The sales copilot that keeps every call warm.</p>
@@ -57,7 +57,7 @@ export function SignInScreen() {
           <div className="mb-8 flex items-center justify-between lg:hidden">
             <span className="flex items-center gap-2 text-lg font-semibold tracking-tight">
               <BrandMark />
-              Ember
+              Ember One
             </span>
             {isDemoMode() ? <DemoBadge /> : null}
           </div>

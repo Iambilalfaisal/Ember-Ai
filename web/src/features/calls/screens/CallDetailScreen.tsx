@@ -15,13 +15,30 @@ import {
   cn,
 } from "@ember/ui";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { formatDuration } from "@ember/ui";
 import { CallHeader } from "../components/CallHeader";
+import { CallReport } from "../components/CallReport";
 import { CARD_KIND_LABEL, callState } from "../copy";
 import { dateTime } from "@/lib/format";
 
 export function CallDetailScreen({ callId }: { callId: string }) {
   const { data, isPending, isError, refetch } = useCall(callId);
+  // A link to ?t=<line> opens the transcript at that line.
+  const target = useSearchParams().get("t");
+  // Choosing a tab by hand wins, until the link changes.
+  const [chosen, setChosen] = useState<{ forTarget: string | null; tab: string } | null>(null);
+  const tab =
+    chosen && chosen.forTarget === target ? chosen.tab : target ? "transcript" : "summary";
+  useEffect(() => {
+    if (!target || tab !== "transcript") return;
+    // The tab content mounts a frame after the tab changes, so look for the line on the next frame.
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(`line-${target}`)?.scrollIntoView({ block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [target, tab, data]);
 
   if (isPending) {
     return (
@@ -52,14 +69,15 @@ export function CallDetailScreen({ callId }: { callId: string }) {
         <StatusPill tone={state.tone}>{state.label}</StatusPill>
       </div>
 
-      <Tabs defaultValue="summary">
+      <Tabs value={tab} onValueChange={(value) => setChosen({ forTarget: target, tab: value })}>
         <TabsList>
           <TabsTrigger value="summary">Summary</TabsTrigger>
           <TabsTrigger value="answers">Answers</TabsTrigger>
           <TabsTrigger value="transcript">Transcript</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="summary">
+        <TabsContent value="summary" className="space-y-6">
+          {call.status === "completed" ? <CallReport callId={call.id} /> : null}
           {summary ? (
             <div className="grid gap-x-10 gap-y-4 rounded-panel border border-cinder bg-paper p-5 shadow-card lg:grid-cols-2">
               <div className="flex items-center gap-3 lg:col-span-2">
@@ -170,7 +188,15 @@ export function CallDetailScreen({ callId }: { callId: string }) {
           ) : (
             <ol aria-label="Transcript" className="space-y-3">
               {transcript.map((line) => (
-                <li key={line.id}>
+                <li
+                  key={line.id}
+                  id={`line-${line.id}`}
+                  aria-current={line.id === target ? "true" : undefined}
+                  className={cn(
+                    "scroll-mt-24 rounded-control px-2 py-1",
+                    line.id === target && "bg-iris-wash ring-1 ring-iris/40",
+                  )}
+                >
                   <p className="text-xs font-medium text-smoke">
                     {line.name}, {formatDuration(line.atSec)}
                   </p>

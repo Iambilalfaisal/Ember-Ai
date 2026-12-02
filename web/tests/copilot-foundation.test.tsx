@@ -9,6 +9,7 @@ import { useSession } from "@/lib/session";
 import { Api, setupMockBackend } from "./helpers/mockApi";
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/pipeline",
 }));

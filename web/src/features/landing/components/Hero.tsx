@@ -66,7 +66,7 @@ export function Hero() {
           The teammate that <span className="lp-shine">never lets a lead go quiet</span>
         </h1>
         <p className="lp-remember lp-rise" style={{ ["--i" as string]: 2 }}>
-          Ember remembers every{" "}
+          Ember One remembers every{" "}
           <span className="lp-words" aria-hidden="true">
             {WORDS.map((w, i) => (
               <span key={w} style={{ animationDelay: `${i * 2.5}s` }}>
@@ -107,7 +107,7 @@ export function Hero() {
           onPointerMove={tilt}
           onPointerLeave={settle}
           role="img"
-          aria-label="Ember during a live call: the customer asks a question, and an answer appears with its source document. Price objections are flagged, and unknown answers are marked Not confirmed."
+          aria-label="Ember One during a live call: the customer asks a question, and an answer appears with its source document. Price objections are flagged, and answers that are not from your documents are labelled."
         >
           <div className="lp-stage-glow" aria-hidden="true" />
           <div className="lp-stage-tilt">

@@ -1,3 +1,4 @@
+import { createTicket } from "../tickets";
 import { addDays } from "date-fns";
 import { z } from "zod";
 import {
@@ -39,7 +40,6 @@ function toSuggestion(row: Row<"suggestion">): Suggestion {
     id: row.id,
     dealId: row.dealId,
     company: deal.company,
-    ownerName: userName(row.userId),
     kind: row.kind,
     title: row.title,
     why: row.why,
@@ -53,17 +53,10 @@ function toSuggestion(row: Row<"suggestion">): Suggestion {
 function getSuggestion(user: UserRow, id: string): Row<"suggestion"> {
   const row =
     db.suggestion.findFirst({ where: { id: { equals: id } } }) ?? notFound("The suggestion");
-  if (user.role === "rep" && row.userId !== user.id)
+  if (row.userId !== user.id)
     throw new ApiError(403, "forbidden", "That suggestion is for someone else.");
   return row;
 }
-
-// A rep sees their own suggestions. A lead or admin sees the whole team's and may decide any of them
-// (the audit log records who approved).
-const suggestionsFor = (user: UserRow) =>
-  user.role === "rep"
-    ? db.suggestion.findMany({ where: { userId: { equals: user.id } } })
-    : db.suggestion.getAll();
 
 const DEFAULT_PREFS = {
   digestInApp: true,
@@ -124,11 +117,14 @@ export const copilotHandlers = [
         })
         .sort((a, b) => b.overdueDays - a.overdueDays);
       const calls = db.call
-        .findMany({ where: { status: { equals: "upcoming" } } })
+        .getAll()
+        .filter((c) => c.status !== "completed")
         .filter((c) => user.role !== "rep" || c.repId === user.id)
         .filter((c) => c.startsAt.slice(0, 10) === now.toISOString().slice(0, 10))
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-      const pending = suggestionsFor(user).filter((s) => s.state === "pending").length;
+      const pending = db.suggestion.findMany({
+        where: { userId: { equals: user.id }, state: { equals: "pending" } },
+      }).length;
       const revival = db.deal
         .findMany({ where: { status: { equals: "revival" } } })
         .filter((d) => mineOrAll(user, d) && !isOptedOut(d)).length;
@@ -168,7 +164,7 @@ export const copilotHandlers = [
 
   route("get", "/copilot/suggestions", {
     run: ({ user }) => {
-      const rows = suggestionsFor(user);
+      const rows = db.suggestion.findMany({ where: { userId: { equals: user.id } } });
       const order = { pending: 0, approved: 1, dismissed: 2 } as Record<string, number>;
       return z
         .array(Suggestion)
@@ -197,14 +193,13 @@ export const copilotHandlers = [
           where: { id: { equals: deal.id } },
           data: { nextAction: row.proposedAction, nextActionDueAt: row.proposedDueAt },
         });
-        db.task.create({
-          id: nextId("t"),
+        createTicket({
           dealId: deal.id,
           title: row.proposedAction,
           dueAt: row.proposedDueAt ?? addDays(getNow(), 2).toISOString(),
           ownerId: deal.ownerId ?? user.id,
-          status: "open",
           source: "follow_up",
+          reporter: { kind: "ai", id: null },
         });
         addInteraction({
           dealId: deal.id,
@@ -298,7 +293,7 @@ export const copilotHandlers = [
     },
   }),
 
-  // A call that happened outside Teams: phone, WhatsApp or in person. Ember learns from it like any other.
+  // A call that happened outside Teams: phone, WhatsApp or in person. Ember One learns from it like any other.
   route("post", "/deals/:id/log-call", {
     body: LogCallBody,
     run: ({ user, params, body }) => {
@@ -319,13 +314,11 @@ export const copilotHandlers = [
         userId: user.id,
       });
       body.commitments.forEach((text) =>
-        db.task.create({
-          id: nextId("t"),
+        createTicket({
           dealId: deal.id,
           title: text,
           dueAt: addDays(getNow(), 2).toISOString(),
           ownerId: user.id,
-          status: "open",
           source: "manual",
         }),
       );

@@ -8,7 +8,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/design");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Ember design system" }),
+      page.getByRole("heading", { level: 1, name: "Ember One design system" }),
     ).toBeVisible();
 
     const results = await new AxeBuilder({ page })

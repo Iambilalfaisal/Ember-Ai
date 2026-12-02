@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { Api, setupMockBackend } from "./helpers/mockApi";
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/settings/follow-up-rules",
 }));
@@ -139,7 +140,7 @@ describe("Settings", () => {
     renderAs("alex", <SettingsScreen slug="users-and-roles" />);
     const table = await screen.findByRole("table", { name: "Users and roles" });
     expect(within(table).getByText("Alex Morgan")).toBeInTheDocument();
-    expect(within(table).getAllByText("Sales rep")).toHaveLength(2);
+    expect(within(table).getAllByText("Sales rep")).toHaveLength(5);
   });
 
   it("shows AI usage and cost per answer", async () => {

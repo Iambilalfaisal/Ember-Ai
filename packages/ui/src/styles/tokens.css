@@ -1,5 +1,5 @@
 /*
- * Ember design tokens (docs/ui-redesign.md). Deep indigo and violet, with amber kept for warmth.
+ * Ember One design tokens (docs/ui-redesign.md). Deep indigo and violet, with amber kept for warmth.
  * Light is the default. Dark applies for data-theme="dark", or for the system setting unless
  * data-theme="light" is set. Keep the values in step with ../tokens.ts (a test checks it).
  */

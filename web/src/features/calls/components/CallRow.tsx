@@ -5,6 +5,7 @@ import { dateTime } from "@/lib/format";
 import { AWAITING_SUMMARY, callState } from "../copy";
 
 function action(call: Call): { href: string; label: string } {
+  if (call.status === "live") return { href: `/live/${call.id}`, label: "Rejoin call" };
   if (call.status === "upcoming") return { href: `/calls/${call.id}/prep`, label: "Open brief" };
   if (call.outcome === AWAITING_SUMMARY)
     return { href: `/calls/${call.id}/review`, label: "Review summary" };

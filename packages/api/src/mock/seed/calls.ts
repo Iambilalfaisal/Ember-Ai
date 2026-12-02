@@ -39,10 +39,7 @@ const COMPLETED: CompletedCall[] = [
       ],
       ["rep", "Is that manual re-entry, or does something sync them?"],
       ["client", "Manual. Two people spend half their day on it."],
-      [
-        "client",
-        "I also need to know how long integration takes before I take this to my IT lead.",
-      ],
+      ["client", "I also need to know how long integration takes before I take this to my CTO."],
       ["rep", "I will send you a timeline this week."],
     ],
   },
@@ -192,9 +189,10 @@ export function seedCalls(ctx: SeedContext): void {
     repId: "sam",
     participantsJson: json([
       { name: "Tom Reyes", role: "Director of Operations", side: "client" },
-      { name: "Lena Hoff", role: "IT lead", side: "client" },
+      { name: "Lena Hoff", role: "CTO", side: "client" },
       { name: "Nadia Okoro", role: "CFO", side: "client" },
-      { name: "Sam Okafor", role: "Account executive", side: "rep" },
+      { name: "Sam Okafor", role: "Account manager", side: "rep" },
+      { name: "Rafael Costa", role: "Solutions architect", side: "rep" },
     ]),
     scenarioId: "blue-harbor",
   });
@@ -207,7 +205,9 @@ export function seedCalls(ctx: SeedContext): void {
       "Does the product meet their security requirements?",
       "How does the price compare with the other vendor?",
     ],
-    commitments: ["Send the integration timeline (promised on the intro call, now 9 days late)"],
+    commitments: [
+      "Send the integration timeline (promised on the intro call 9 days ago, chased by Tom 3 days ago)",
+    ],
     likelyObjections: [
       "Price is higher than the other vendor",
       "Integration will disrupt peak season",

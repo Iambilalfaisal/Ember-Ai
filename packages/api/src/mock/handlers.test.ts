@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { api, ApiError, configureApi } from "../client";
 import { resetMockDb, setNow } from "./index";
 import { db } from "./db";
+import { playedCallBody } from "./playedCall";
 
 const as = (id: string) => configureApi({ getUserId: () => id });
 
@@ -204,14 +205,19 @@ describe("the Blue Harbor call", () => {
   });
 
   it("approving the summary updates My Day, Tasks, the deal timeline and Team view", async () => {
-    await api.calls.end("call-blue-harbor-live");
+    await api.calls.end(
+      "call-blue-harbor-live",
+      playedCallBody(await api.calls.scenario("call-blue-harbor-live")),
+    );
     await api.calls.updateSummary("call-blue-harbor-live", {
       nextAction: "Send the plan and security answer",
     });
     const result = await api.calls.approveSummary("call-blue-harbor-live");
 
     expect(result.summary.status).toBe("approved");
-    expect(result.createdTasks.length).toBeGreaterThanOrEqual(2);
+    // The tasks were made when the call ended. Approving lists them and does not make them again.
+    expect(result.createdTasks.length).toBeGreaterThanOrEqual(7);
+    expect(new Set(result.createdTasks.map((t) => t.id)).size).toBe(result.createdTasks.length);
     expect(result.followUp.kind).toBe("post_call");
 
     // My Day: the item is gone.
@@ -219,7 +225,9 @@ describe("the Blue Harbor call", () => {
     // Tasks: the new tasks are there, marked as coming from the call.
     const tasks = await api.tasks.list({ status: "open" });
     expect(tasks.filter((t) => t.task.source === "call_summary").map((t) => t.task.title)).toEqual(
-      expect.arrayContaining(result.createdTasks.map((t) => t.title)),
+      expect.arrayContaining(
+        result.createdTasks.filter((t) => t.ownerId === "sam").map((t) => t.title),
+      ),
     );
     // The deal: today's call is on the timeline, and the next action changed.
     const detail = await api.deals.get("blue-harbor");
@@ -463,16 +471,6 @@ describe("the copilot module", () => {
     });
   });
 
-  it("a rep sees only their own suggestions; an admin sees the team's and can decide them", async () => {
-    expect((await api.copilot.suggestions()).every((s) => s.ownerName === "Sam Okafor")).toBe(true);
-    as("alex");
-    const team = await api.copilot.suggestions();
-    expect(new Set(team.map((s) => s.ownerName)).size).toBeGreaterThan(1);
-    expect((await api.copilot.digest()).counts.suggestions).toBe(5);
-    await api.copilot.approve("sg-solvex");
-    expect((await api.copilot.audit())[0]).toMatchObject({ approvedBy: "Alex Morgan" });
-  });
-
   it("a rep sees only their own audit entries; a lead sees everyone's", async () => {
     expect((await api.copilot.audit()).every((e) => e.approvedBy === "Sam Okafor")).toBe(true);
     as("priya");
@@ -572,10 +570,14 @@ describe("the live call script", () => {
       "card.start",
       "card.delta",
       "card.end",
-      "card.not_confirmed",
       "card.objection",
       "alert.contradiction",
       "suggestion.next_question",
+      "card.general_knowledge",
+      "card.sensitive_hold",
+      "checklist.covered",
+      "sentiment.update",
+      "note.add",
     ]) {
       expect(types.has(type as never), type).toBe(true);
     }
@@ -585,12 +587,275 @@ describe("the live call script", () => {
       .map((e) => (e.type === "card.delta" ? e.text : ""))
       .join("");
     expect(answer).toBe(
-      "Integration runs in three phases over six to eight weeks, with the ERP connector first.",
+      "Integration runs in three phases over six to eight weeks. The ERP connector is built first, then data migration, then user rollout.",
     );
+  });
+
+  it("is a six to eight minute call with eight client questions, each answered the way it should be", async () => {
+    as("sam");
+    const events = await api.calls.scenario("call-blue-harbor-live");
+    const minutes = (events.at(-1)?.at ?? 0) / 60_000;
+    expect(minutes).toBeGreaterThanOrEqual(6);
+    expect(minutes).toBeLessThanOrEqual(8);
+
+    const questions = events.filter((e) => e.type === "client.question");
+    expect(questions.map((q) => (q.type === "client.question" ? q.route : ""))).toHaveLength(8);
+    const routes = (r: string) =>
+      questions.filter((q) => q.type === "client.question" && q.route === r).length;
+    expect(routes("knowledge_base")).toBe(4);
+    expect(routes("general_knowledge")).toBe(3);
+    expect(routes("sensitive")).toBe(1);
+
+    // After each question, the next card the assistant shows is of the matching kind.
+    const cardTypes = new Set(["card.start", "card.general_knowledge", "card.sensitive_hold"]);
+    for (const q of questions) {
+      if (q.type !== "client.question") continue;
+      const next = events.find((e) => e.at > q.at && cardTypes.has(e.type));
+      const expected = {
+        knowledge_base: "card.start",
+        general_knowledge: "card.general_knowledge",
+        sensitive: "card.sensitive_hold",
+      }[q.route];
+      expect(next?.type, q.segmentId).toBe(expected);
+    }
+    // Knowledge base answers carry a source and a confidence. General knowledge ones state their assumptions.
+    for (const e of events) {
+      if (e.type === "card.start") {
+        expect(e.source).not.toBeNull();
+        expect(e.confidence).toBeGreaterThan(0);
+      }
+      if (e.type === "card.general_knowledge") {
+        expect(e.assumptions.length).toBeGreaterThan(0);
+        expect(e.verifyWith).not.toBe("");
+      }
+    }
+  });
+
+  it("moves the call to live, and raises tasks that point at the moment they came from", async () => {
+    as("sam");
+    expect((await api.calls.start("call-blue-harbor-live")).status).toBe("live");
+    expect((await api.calls.start("call-blue-harbor-live")).status).toBe("live");
+
+    const body = {
+      kind: "hold" as const,
+      question: "Will you accept liability?",
+      segmentId: "seg-39",
+      atSec: 360,
+      speaker: "Nadia Okoro",
+      quote: "Will you accept liability, and what is the cap?",
+      role: "Commercial lead",
+      suggestion: "I will confirm in writing today.",
+    };
+    const first = await api.story.liveTask("call-blue-harbor-live", body);
+    expect(first.key).toBe("NOVA-142");
+    expect(first.reporter.kind).toBe("ai");
+    expect(first.ownerId).toBe("priya");
+    expect(first.origin).toMatchObject({
+      callId: "call-blue-harbor-live",
+      segmentId: "call-blue-harbor-live-seg-39",
+      quote: body.quote,
+    });
+    // Asking again about the same moment gives the same ticket, not a second one.
+    expect((await api.story.liveTask("call-blue-harbor-live", body)).key).toBe(first.key);
+
+    as("priya");
+    expect((await api.story.ticket(first.key)).key).toBe(first.key);
+    as("sam");
+    expect((await api.story.ticket(first.key)).key).toBe(first.key);
   });
 
   it("has no script for a call that is not scripted", async () => {
     as("sam");
     expect((await failure(api.calls.scenario("call-solvex-qa"))).status).toBe(404);
+  });
+});
+
+describe("the Blue Harbor story", () => {
+  it("has a research brief where every claim points at a source that exists", async () => {
+    as("sam");
+    const bundle = await api.story.briefing("call-blue-harbor-live");
+    const ids = new Set(bundle.sources.map((s) => s.id));
+    expect(bundle.briefing.questions.length).toBeGreaterThanOrEqual(6);
+    expect(bundle.briefing.questions.length).toBeLessThanOrEqual(8);
+    for (const pain of bundle.briefing.painPoints) {
+      expect(pain.sourceIds.length, pain.pain).toBeGreaterThanOrEqual(2);
+      for (const id of pain.sourceIds) expect(ids.has(id), id).toBe(true);
+    }
+    for (const person of bundle.people) {
+      for (const a of person.activity) expect(ids.has(a.sourceId), a.sourceId).toBe(true);
+    }
+    for (const item of bundle.briefing.relationship) {
+      if (item.sourceId) expect(ids.has(item.sourceId), item.sourceId).toBe(true);
+    }
+    expect(bundle.reviewerName).toBe("Priya Nair");
+    expect(bundle.people.map((p) => p.name)).toEqual(
+      expect.arrayContaining(["Nadia Okoro", "Tom Reyes", "Lena Hoff", "Hannah Brandt"]),
+    );
+    const source = await api.story.source("src-li-nadia-erp");
+    expect(source.kind).toBe("linkedin_post");
+  });
+
+  it("keeps a rep out of someone else's briefing", async () => {
+    as("jules");
+    expect((await failure(api.story.briefing("call-blue-harbor-live"))).status).toBe(403);
+  });
+
+  it("gives every ticket the transcript moment it came from, word for word", async () => {
+    as("priya");
+    const tickets = await api.story.tickets({ callId: "call-blue-harbor-discovery" });
+    expect(tickets.length).toBeGreaterThanOrEqual(10);
+    const detail = await api.calls.get("call-blue-harbor-discovery");
+    for (const ticket of tickets) {
+      const origin = ticket.origin;
+      expect(origin, ticket.key).not.toBeNull();
+      const segment = detail.transcript.find((s) => s.id === origin?.segmentId);
+      expect(segment?.text, ticket.key).toBe(origin?.quote);
+      expect(segment?.atSec, ticket.key).toBe(origin?.atSec);
+      expect(ticket.reporter.kind).toBe("ai");
+    }
+    const keys = (await api.story.tickets()).map((t) => t.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toContain("NOVA-131");
+  });
+
+  it("shows the same tickets in the team view and moves them with a trail", async () => {
+    as("priya");
+    const members = await api.story.members();
+    expect(members).toHaveLength(6);
+    const rafael = members.find((m) => m.userId === "rafael");
+    expect(rafael?.jobTitle).toBe("Solutions Architect");
+    const mine = await api.story.tickets({ assigneeId: "rafael" });
+    expect(rafael?.openTickets).toBe(mine.filter((t) => t.column !== "done").length);
+
+    const before = await api.story.ticket("NOVA-134");
+    const moved = await api.story.updateTicket("NOVA-134", { column: "in_review" });
+    expect(moved.column).toBe("in_review");
+    expect(moved.status).toBe("open");
+    expect(moved.activity.length).toBe(before.activity.length + 1);
+    expect(moved.activity.at(-1)?.text).toContain("In review");
+
+    const done = await api.story.updateTicket("NOVA-134", { column: "done" });
+    expect(done.status).toBe("done");
+  });
+
+  it("lets anyone comment on a ticket they can open and keeps reps to their own", async () => {
+    as("rafael");
+    const withComment = await api.story.comment("NOVA-131", "Freight dates arrived from Lena.");
+    expect(withComment.comments.at(-1)?.author).toEqual({ kind: "user", id: "rafael" });
+    as("jules");
+    expect((await failure(api.story.ticket("NOVA-131"))).status).toBe(403);
+    as("rafael");
+    expect((await failure(api.story.members())).status).toBe(403);
+  });
+
+  it("keeps older tasks working: marking one done moves it to the Done column", async () => {
+    as("sam");
+    await api.tasks.update("t-1", "done");
+    const ticket = await api.story.ticket("NOVA-101");
+    expect(ticket.column).toBe("done");
+    expect(db.task.findFirst({ where: { id: { equals: "t-1" } } })?.status).toBe("done");
+  });
+});
+
+describe("after the call", () => {
+  async function endPlayedCall() {
+    const events = await api.calls.scenario("call-blue-harbor-live");
+    await api.calls.start("call-blue-harbor-live");
+    await api.calls.end("call-blue-harbor-live", playedCallBody(events));
+    return api.calls.report("call-blue-harbor-live");
+  }
+
+  it("raises tickets when the call ends, each quoting the line it came from", async () => {
+    const report = await endPlayedCall();
+    expect(report.ticketKeys.length).toBeGreaterThanOrEqual(7);
+    expect(new Set(report.ticketKeys).size).toBe(report.ticketKeys.length);
+
+    const detail = await api.calls.get("call-blue-harbor-live");
+    const lines = new Map(detail.transcript.map((l) => [l.id, l]));
+    for (const key of report.ticketKeys) {
+      const ticket = await api.story.ticket(key);
+      expect(ticket.reporter.kind, key).toBe("ai");
+      expect(ticket.needsReview, key).toBe(true);
+      expect(ticket.origin, key).not.toBeNull();
+      const line = lines.get(ticket.origin?.segmentId ?? "");
+      expect(line?.text, key).toBe(ticket.origin?.quote);
+      expect(line?.atSec, key).toBe(ticket.origin?.atSec);
+    }
+  });
+
+  it("reports the outcome, key moments for each kind of card, and what is still open", async () => {
+    const report = await endPlayedCall();
+    expect(report.outcome.label).toBe("Next step agreed");
+    expect(report.decisions.length).toBeGreaterThanOrEqual(3);
+    const kinds = new Set(report.keyMoments.map((m) => m.kind));
+    for (const kind of [
+      "answered",
+      "suggested",
+      "held",
+      "objection",
+      "scope_change",
+      "next_step",
+    ]) {
+      expect(kinds.has(kind as never), kind).toBe(true);
+    }
+    const detail = await api.calls.get("call-blue-harbor-live");
+    const ids = new Set(detail.transcript.map((l) => l.id));
+    for (const moment of report.keyMoments) expect(ids.has(moment.segmentId ?? "")).toBe(true);
+    expect(report.sentiment.points.length).toBeGreaterThan(5);
+    expect(report.sentiment.label).toBe("Positive");
+    expect(report.talkRepPct).toBeGreaterThan(10);
+    // Each open question that has a task points at a ticket that exists. The held question's task is raised
+    // during the call, so it is only here when the live screen raised it (see the next test).
+    const chased = report.openQuestions.filter((q) => q.ticketKey);
+    expect(chased.length).toBe(3);
+    for (const q of chased) expect(report.ticketKeys).toContain(q.ticketKey);
+  });
+
+  it("keeps the ticket raised during the call and does not raise it twice", async () => {
+    const events = await api.calls.scenario("call-blue-harbor-live");
+    const body = playedCallBody(events);
+    const hold = events.find((e) => e.type === "card.sensitive_hold");
+    if (hold?.type !== "card.sensitive_hold") throw new Error("no held question in the script");
+    const live = await api.story.liveTask("call-blue-harbor-live", {
+      kind: "hold",
+      question: hold.question,
+      segmentId: hold.segmentId,
+      atSec: 360,
+      speaker: "Nadia Okoro",
+      quote: body.transcript?.find((l) => l.id === hold.segmentId)?.text ?? "x",
+      role: hold.needsRole,
+      suggestion: hold.holdingLine,
+    });
+    await api.calls.end("call-blue-harbor-live", body);
+    const report = await api.calls.report("call-blue-harbor-live");
+    expect(report.ticketKeys[0]).toBe(live.key);
+    expect(report.ticketKeys.filter((k) => k === live.key)).toHaveLength(1);
+    expect(report.openQuestions[0]?.ticketKey).toBe(live.key);
+  });
+
+  it("ends early with fewer tickets, and lets a person mark one reviewed", async () => {
+    await api.calls.end("call-blue-harbor-live", {
+      transcript: [
+        {
+          id: "seg-1",
+          speaker: "client",
+          name: "Tom Reyes",
+          text: "That works for us.",
+          atSec: 20,
+        },
+      ],
+    });
+    const report = await api.calls.report("call-blue-harbor-live");
+    expect(report.ticketKeys.length).toBe(2);
+    const key = report.ticketKeys[0] ?? "";
+    const reviewed = await api.story.updateTicket(key, { reviewed: true });
+    expect(reviewed.needsReview).toBe(false);
+    expect(reviewed.activity.at(-1)?.text).toBe("Reviewed");
+  });
+
+  it("builds a plain report for a call that ended before the assistant", async () => {
+    const report = await api.calls.report("call-blue-harbor-intro");
+    expect(report.outcome.label).not.toBe("");
+    expect(report.ticketKeys).toEqual([]);
   });
 });

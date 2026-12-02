@@ -8,6 +8,12 @@ const events: LiveEvent[] = [
   { at: 3000, type: "suggestion.next_question", question: "Second?" },
 ];
 
+const withQuestions: LiveEvent[] = [
+  ...events,
+  { at: 5000, type: "client.question", segmentId: "seg-1", route: "knowledge_base" },
+  { at: 9000, type: "client.question", segmentId: "seg-2", route: "sensitive" },
+];
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
@@ -32,6 +38,32 @@ describe("MockLiveSession", () => {
     vi.advanceTimersByTime(2000);
     expect(seen).toEqual(["ready", "First?", "Second?"]);
     expect(session.snapshot()).toMatchObject({ finished: true, playing: false });
+  });
+
+  it("jumps to the start of the next client question, delivering what came before it", async () => {
+    const session = new MockLiveSession(withQuestions);
+    const seen = collect(session);
+    await session.start("call");
+    expect(session.snapshot().nextQuestionAtMs).toBe(5000);
+    session.jumpToNextQuestion();
+    expect(seen).toContain("Second?");
+    expect(session.snapshot().elapsedMs).toBe(5000);
+    // The question that has just started is not "next": a second jump moves on to the following one.
+    expect(session.snapshot().nextQuestionAtMs).toBe(9000);
+    session.jumpToNextQuestion();
+    expect(session.snapshot()).toMatchObject({
+      elapsedMs: 9000,
+      nextQuestionAtMs: null,
+      finished: true,
+    });
+  });
+
+  it("plays at four times speed", async () => {
+    const session = new MockLiveSession(withQuestions);
+    session.setSpeed(4);
+    await session.start("call");
+    vi.advanceTimersByTime(1000);
+    expect(session.snapshot().elapsedMs).toBeGreaterThanOrEqual(4000);
   });
 
   it("pauses and resumes without losing its place", async () => {

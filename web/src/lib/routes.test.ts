@@ -62,7 +62,7 @@ describe("navigation by role", () => {
 
 describe("routes", () => {
   it("gives every route in the plan a real title", () => {
-    for (const path of PLAN_ROUTES) expect(titleFor(path), path).not.toBe("Ember");
+    for (const path of PLAN_ROUTES) expect(titleFor(path), path).not.toBe("Ember One");
   });
 
   it("lets an admin open every route", () => {

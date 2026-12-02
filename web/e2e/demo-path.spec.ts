@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playStoryCall } from "./helpers";
 
 // The whole demo path (docs/frontend-plan.md section 8) in one run, in the order a client sees it.
 // It starts with "Reset demo" and moves between screens by link, because a page reload resets the
@@ -46,36 +47,23 @@ async function walkTheDemoPath(page: Page, firstRun: boolean) {
 
   // 3. Today's Blue Harbor call: the brief, then start the call.
   await page.getByRole("link", { name: "Open the brief for Blue Harbor Logistics" }).click();
-  await expect(page.getByText("Where things stand")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Call snapshot" })).toBeVisible();
   await page.getByRole("link", { name: "Start call" }).click();
 
-  // 4. The live call, at double speed.
-  await page.getByRole("radio", { name: "2×" }).click();
-  const panel = page.getByRole("complementary", { name: "Call assistant" });
-  const card = panel.getByRole("region", { name: "Current card" });
-  await expect(card).toContainText("Integration runs in three phases", { timeout: 20_000 });
-  await expect(panel.getByText("Integration guide v3, section 2")).toBeVisible();
-  await expect(card).toContainText("Not confirmed", { timeout: 25_000 });
-  await expect(card).toContainText("Your price is higher than the other vendor.", {
-    timeout: 25_000,
-  });
-  await expect(card).toContainText("This differs from what was said earlier", {
-    timeout: 25_000,
-  });
-  await expect(panel.getByText("Which ERP version are you on today?")).toBeVisible({
-    timeout: 25_000,
-  });
-  await expect(page.getByText("The script has finished.")).toBeVisible({ timeout: 25_000 });
+  // 4. The live call, at four times speed.
+  await playStoryCall(page);
 
   // 5. End the call, approve the summary. Tasks appear and the follow-up draft is ready.
   await page.getByRole("button", { name: "End call" }).click();
+  await expect(page).toHaveURL(/\/calls\/call-blue-harbor-live$/);
+  await page.getByRole("link", { name: "Review summary" }).click();
   await expect(page).toHaveURL(/\/review$/);
   await page.getByRole("button", { name: "Approve summary" }).click();
   await page
     .getByRole("dialog", { name: /Approve this summary/ })
     .getByRole("button", { name: "Approve", exact: true })
     .click();
-  await expect(page.getByText(/3 tasks added, and the opportunity is updated/)).toBeVisible();
+  await expect(page.getByText(/Summary approved\. \d+ tasks? from this call/)).toBeVisible();
   await page.getByRole("button", { name: "View follow-up draft" }).click();
   await expect(page.getByRole("dialog").getByText("Facts used")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();

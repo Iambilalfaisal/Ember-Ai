@@ -69,3 +69,56 @@ describe("liveReducer", () => {
     expect(liveReducer(state, { type: "reset" })).toEqual(initialLiveState);
   });
 });
+
+describe("the call tracker events", () => {
+  it("records covered questions once, sentiment readings and notes", () => {
+    let state = liveReducer(initialLiveState, {
+      at: 1,
+      type: "checklist.covered",
+      questionId: "q1",
+    });
+    state = liveReducer(state, { at: 2, type: "checklist.covered", questionId: "q1" });
+    state = liveReducer(state, { at: 3, type: "sentiment.update", score: 0.4, note: "Warm." });
+    state = liveReducer(state, { at: 4, type: "note.add", noteId: "n1", text: "Send the plan." });
+    expect(state.covered).toEqual(["q1"]);
+    expect(state.sentiment).toEqual([{ atMs: 3, score: 0.4, note: "Warm." }]);
+    expect(state.notes).toEqual([{ id: "n1", text: "Send the plan.", atMs: 4 }]);
+  });
+
+  it("makes cards for general knowledge and held questions, and remembers what was done with them", () => {
+    let state = liveReducer(initialLiveState, {
+      at: 10,
+      type: "card.general_knowledge",
+      cardId: "g1",
+      segmentId: "seg-3",
+      question: "How?",
+      answer: "Usually like this.",
+      assumptions: ["A"],
+      confidence: 50,
+      verifyWith: "Rafael",
+    });
+    state = liveReducer(state, {
+      at: 20,
+      type: "card.sensitive_hold",
+      cardId: "h1",
+      segmentId: "seg-4",
+      question: "Liability?",
+      needsRole: "Commercial lead",
+      holdingLine: "I will confirm.",
+      reason: "Contract terms.",
+    });
+    state = liveReducer(state, {
+      type: "card.action",
+      cardId: "h1",
+      action: "task",
+      result: "NOVA-142",
+    });
+    expect(state.cards.map((c) => c.kind)).toEqual(["general_knowledge", "sensitive_hold"]);
+    expect(state.cards[0]).toMatchObject({
+      confidence: 50,
+      assumptions: ["A"],
+      segmentId: "seg-3",
+    });
+    expect(state.cards[1]?.done).toEqual({ task: "NOVA-142" });
+  });
+});

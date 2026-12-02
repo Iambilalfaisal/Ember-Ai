@@ -1,6 +1,6 @@
 "use client";
 
-import { useAudit, useDigest, useMe, useSuggestions, type Digest } from "@ember/api";
+import { useAudit, useDigest, useSuggestions, type Digest } from "@ember/api";
 import {
   Aura,
   Button,
@@ -90,7 +90,6 @@ export function CopilotScreen() {
   const digest = useDigest();
   const suggestions = useSuggestions();
   const audit = useAudit({ limit: 5 });
-  const me = useMe();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   if (digest.isPending || suggestions.isPending || audit.isPending) {
@@ -143,19 +142,19 @@ export function CopilotScreen() {
         >
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="ember-suggests" className="text-base font-semibold text-coal">
-              Ember suggests
+              Ember One suggests
             </h2>
             <p className="text-detail text-smoke">{pending.length} waiting for your decision</p>
           </div>
           {suggestions.data.length === 0 ? (
             <EmptyState
               title="Nothing to suggest right now"
-              description="Ember is watching. When a deal goes quiet or loses its next action, it will show up here."
+              description="Ember One is watching. When a deal goes quiet or loses its next action, it will show up here."
             />
           ) : (
             <ul className="space-y-3">
               {suggestions.data.map((s) => (
-                <SuggestionCard key={s.id} suggestion={s} showOwner={me.data?.role !== "rep"} />
+                <SuggestionCard key={s.id} suggestion={s} />
               ))}
             </ul>
           )}

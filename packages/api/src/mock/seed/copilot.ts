@@ -112,7 +112,7 @@ export function seedCopilot(ctx: SeedContext): void {
       "sam",
       "highline",
       "draft_sent",
-      'Sent "Revised order form" (written by Ember from 3 facts)',
+      'Sent "Revised order form" (written by Ember One from 3 facts)',
       "copilot",
     ],
     [

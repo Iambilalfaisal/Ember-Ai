@@ -1,6 +1,6 @@
 # web
 
-The Ember web app: Next.js 16, React 19, TypeScript (strict), Tailwind 4. It is built to
+The Ember One web app: Next.js 16, React 19, TypeScript (strict), Tailwind 4. It is built to
 [`docs/frontend-plan.md`](../docs/frontend-plan.md) and looks and speaks as defined in
 [`docs/ui-design-prompt.md`](../docs/ui-design-prompt.md). The rules are in AGENTS.md section 13.
 

@@ -10,6 +10,7 @@ import {
   type SeedContext,
 } from "./people";
 import { seedReports } from "./reports";
+import { seedStory } from "./story";
 
 export type SeedOptions = { company?: string; now?: Date };
 
@@ -20,7 +21,7 @@ export type SeedOptions = { company?: string; now?: Date };
 export function seedWorld(options: SeedOptions = {}): void {
   const ctx: SeedContext = {
     now: options.now ?? getNow(),
-    company: options.company ?? "Northwind Solutions",
+    company: options.company ?? "Nova Works",
   };
   clearDb();
   resetCounter();
@@ -28,6 +29,7 @@ export function seedWorld(options: SeedOptions = {}): void {
   seedAttention(ctx);
   seedInteractionsAndTasks(ctx);
   seedCalls(ctx);
+  seedStory(ctx);
   seedKnowledge(ctx);
   seedReports(ctx);
   seedCopilot(ctx);

@@ -81,6 +81,14 @@ export class MockLiveSession implements LiveSession, ScenarioControls {
     this.play();
   }
 
+  jumpToNextQuestion(): void {
+    const at = this.nextQuestionAt();
+    if (at === null || this.ended) return;
+    this.elapsedMs = at;
+    this.deliverDue();
+    this.notify();
+  }
+
   setSpeed(speed: PlaybackSpeed): void {
     this.speed = speed;
     this.notify();
@@ -94,10 +102,18 @@ export class MockLiveSession implements LiveSession, ScenarioControls {
   snapshot(): PlaybackSnapshot {
     return {
       elapsedMs: this.elapsedMs,
+      durationMs: this.events.at(-1)?.at ?? 0,
+      nextQuestionAtMs: this.nextQuestionAt(),
       playing: this.timer !== undefined,
       finished: this.finished(),
       speed: this.speed,
     };
+  }
+
+  private nextQuestionAt(): number | null {
+    // The question that has just started does not count: jumping moves forward.
+    const next = this.events.find((e) => e.type === "client.question" && e.at > this.elapsedMs);
+    return next ? next.at : null;
   }
 
   private finished(): boolean {

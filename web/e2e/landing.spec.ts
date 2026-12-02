@@ -8,7 +8,7 @@ const sections = [
   /One working day/,
   /Everything a sales team needs/,
   /Built so a company can trust it/,
-  /See Ember run a real sales call/,
+  /See Ember One run a real sales call/,
 ];
 
 /** Scroll the whole page once, so every reveal has played, then come back to the top. */
@@ -82,7 +82,7 @@ test.describe("reduced motion", () => {
   test("shows the whole page at once, with nothing animating", async ({ page }) => {
     await page.goto("/");
     // No scrolling first: every reveal must already be visible.
-    await expect(page.getByRole("heading", { level: 2, name: /See Ember run/ })).toHaveCSS(
+    await expect(page.getByRole("heading", { level: 2, name: /See Ember One run/ })).toHaveCSS(
       "opacity",
       "1",
     );

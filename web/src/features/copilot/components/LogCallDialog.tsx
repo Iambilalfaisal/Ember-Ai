@@ -41,8 +41,8 @@ export function LogCallDialog({
           Log a call with {company}
         </DialogTitle>
         <DialogDescription className="mt-1 text-sm text-smoke">
-          For calls held on the phone, on WhatsApp or in person. Ember adds it to the timeline and
-          counts it as real contact.
+          For calls held on the phone, on WhatsApp or in person. Ember One adds it to the timeline
+          and counts it as real contact.
         </DialogDescription>
         <form
           className="mt-4 space-y-3"

@@ -102,7 +102,7 @@ export const draftHandlers = [
         userId: user.id,
         dealId: draft.dealId,
         action: "draft_sent",
-        summary: `Sent "${draft.subject}" (written by Ember from ${draft.factsUsed.length} facts)`,
+        summary: `Sent "${draft.subject}" (written by Ember One from ${draft.factsUsed.length} facts)`,
         via: "copilot",
       });
       // Sending closes the loop: the item leaves My Day and the opportunity is on track again.

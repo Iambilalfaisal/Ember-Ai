@@ -55,6 +55,12 @@ export const EndCallBody = z.object({
   transcript: z.array(TranscriptSegment).optional(),
   cards: z.array(CallCard).optional(),
   durationMin: z.number().int().optional(),
+  /** What the call tracker saw, so the report can show how the call went. */
+  sentiment: z
+    .array(z.object({ atSec: z.number(), score: z.number(), note: z.string() }))
+    .optional(),
+  /** Discovery questions that were covered, by id. */
+  covered: z.array(z.string()).optional(),
 });
 export type EndCallBody = z.infer<typeof EndCallBody>;
 

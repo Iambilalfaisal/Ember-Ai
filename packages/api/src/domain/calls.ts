@@ -15,7 +15,7 @@ export const Call = z.object({
   title: z.string(),
   startsAt: isoDate,
   durationMin: z.number().int(),
-  status: z.enum(["upcoming", "completed"]),
+  status: z.enum(["upcoming", "live", "completed"]),
   repId: z.string(),
   participants: z.array(Participant),
   outcome: z.string().nullable(),
@@ -57,6 +57,8 @@ export const cardKinds = [
   "objection",
   "contradiction",
   "next_question",
+  "general_knowledge",
+  "sensitive_hold",
 ] as const;
 export const CallCard = z.object({
   id: z.string(),

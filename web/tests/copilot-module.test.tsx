@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session";
 import { Api, setupMockBackend } from "./helpers/mockApi";
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/copilot",
 }));
@@ -28,7 +29,7 @@ describe("the Copilot hub", () => {
     renderAs("sam", <CopilotScreen />);
     expect(await screen.findByText(/Good (morning|afternoon|evening), Sam/)).toBeInTheDocument();
     expect(screen.getByText(/4 opportunities need you today/)).toBeInTheDocument();
-    const loop = screen.getByRole("region", { name: "How Ember works" });
+    const loop = screen.getByRole("region", { name: "How Ember One works" });
     expect(within(loop).getByText("Nothing changes until you say so")).toBeInTheDocument();
     expect(screen.getAllByText("3 waiting for your decision").length).toBeGreaterThan(0);
   });
@@ -52,7 +53,7 @@ describe("the Copilot hub", () => {
       await within(recent).findByText("Next action: Call Solvex's legal lead about the order form"),
     ).toBeInTheDocument();
     expect(
-      within(recent).getAllByText(/Suggested by Ember, approved by Sam Okafor/).length,
+      within(recent).getAllByText(/Suggested by Ember One, approved by Sam Okafor/).length,
     ).toBeGreaterThan(0);
   });
 
@@ -159,9 +160,9 @@ describe("signals on existing screens", () => {
 
   it("names who is on the call and the part each plays in the decision", async () => {
     renderAs("sam", <BriefScreen callId="call-blue-harbor-live" />);
-    const who = await screen.findByRole("region", { name: "Who is on the call" });
+    const who = await screen.findByRole("list", { name: "Who is on the call" });
     expect(within(who).getByText("Nadia Okoro")).toBeInTheDocument();
-    expect(within(who).getByText("Decision maker")).toBeInTheDocument();
+    expect(await within(who).findByText("Decision maker")).toBeInTheDocument();
     expect(within(who).getByText("Influencer")).toBeInTheDocument();
   });
 });

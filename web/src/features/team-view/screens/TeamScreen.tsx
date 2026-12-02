@@ -10,24 +10,28 @@ import {
   StageBadge,
   StatusPill,
 } from "@ember/ui";
-import { useState } from "react";
+import { useScrollRestore, useUrlState } from "@/lib/useUrlState";
+import { PeopleView } from "../components/PeopleView";
 import { toast } from "sonner";
 import { shortDate } from "@/lib/format";
-import { STATUS_FILTERS, STATUS_LABEL, STATUS_TONE, type StatusFilter } from "../copy";
+import { PEOPLE_COPY, STATUS_FILTERS, STATUS_LABEL, STATUS_TONE, type StatusFilter } from "../copy";
 
 const selectClass =
   "h-9 rounded-control border border-smoke bg-paper px-2 text-sm text-coal transition-instant hover:border-iris focus-visible:border-iris";
 
-export function TeamScreen() {
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [ownerId, setOwnerId] = useState("all");
-  const [q, setQ] = useState("");
+function OpportunitiesView() {
+  const [url, setUrl] = useUrlState({ status: "all", rep: "all", q: "" });
+  const status = (STATUS_FILTERS.find((f) => f.value === url.status)?.value ??
+    "all") as StatusFilter;
+  const ownerId = url.rep;
+  const q = url.q;
   const { data, isPending, isError, refetch } = useTeam({
     ...(status !== "all" && { status }),
     ...(ownerId !== "all" && { ownerId }),
     ...(q.trim() && { q: q.trim() }),
   });
   const update = useUpdateDeal();
+  useScrollRestore(!isPending);
 
   const assign = (row: TeamRow, ownerId: string) => {
     const owner = data?.reps.find((rep) => rep.id === ownerId);
@@ -51,14 +55,14 @@ export function TeamScreen() {
         <Segmented
           label="Status"
           value={status}
-          onValueChange={setStatus}
+          onValueChange={(v) => setUrl({ status: v })}
           options={STATUS_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
         />
         <label className="flex items-center gap-2 text-detail text-smoke">
           Rep
           <select
             value={ownerId}
-            onChange={(event) => setOwnerId(event.target.value)}
+            onChange={(event) => setUrl({ rep: event.target.value })}
             className={selectClass}
           >
             <option value="all">All reps</option>
@@ -75,7 +79,7 @@ export function TeamScreen() {
           aria-label="Search opportunities"
           placeholder="Search by company"
           value={q}
-          onChange={(event) => setQ(event.target.value)}
+          onChange={(event) => setUrl({ q: event.target.value })}
           className="w-56"
         />
       </div>
@@ -168,6 +172,25 @@ export function TeamScreen() {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+export function TeamScreen() {
+  const [url, setUrl] = useUrlState({ view: "opportunities" });
+  const view = url.view === "people" ? "people" : "opportunities";
+  return (
+    <div className="space-y-4">
+      <Segmented
+        label={PEOPLE_COPY.view}
+        value={view}
+        onValueChange={(v) => setUrl({ view: v })}
+        options={[
+          { value: "opportunities", label: PEOPLE_COPY.opportunities },
+          { value: "people", label: PEOPLE_COPY.people },
+        ]}
+      />
+      {view === "people" ? <PeopleView /> : <OpportunitiesView />}
     </div>
   );
 }

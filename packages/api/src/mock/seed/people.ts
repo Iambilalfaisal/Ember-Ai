@@ -2,6 +2,9 @@ import { faker } from "@faker-js/faker";
 import { db } from "../db";
 import { addDays, subDays } from "date-fns";
 import { composeDraft } from "./drafts";
+import { NEW_USERS } from "./story/team";
+import { TICKET_PREFIX } from "../../domain";
+import { createTicket } from "../tickets";
 
 export type SeedContext = {
   now: Date;
@@ -27,6 +30,7 @@ export const USERS = [
   { id: "jules", name: "Jules Park", initials: "JP", role: "rep" },
   { id: "priya", name: "Priya Nair", initials: "PN", role: "lead" },
   { id: "alex", name: "Alex Morgan", initials: "AM", role: "admin" },
+  ...NEW_USERS,
 ] as const;
 
 type DealSeed = {
@@ -73,8 +77,8 @@ const DEALS: DealSeed[] = [
     ownerId: "sam",
     heat: "cooling",
     status: "needs_attention",
-    lastActivityDaysAgo: 9,
-    lastActivityNote: "Intro call with Tom Reyes",
+    lastActivityDaysAgo: 3,
+    lastActivityNote: "Tom chased the integration timeline by email",
     nextAction: "Send the integration timeline",
     blocker: null,
     contact: { name: "Tom Reyes", title: "Director of Operations" },
@@ -271,8 +275,9 @@ export function seedPeopleAndDeals(ctx: SeedContext): void {
     if (deal.id === "blue-harbor") {
       // The people on the integration call, with the part each plays in the decision.
       for (const [n, person] of [
-        { name: "Lena Hoff", title: "IT lead", role: "influencer" },
+        { name: "Lena Hoff", title: "CTO", role: "influencer" },
         { name: "Nadia Okoro", title: "CFO", role: "decision_maker" },
+        { name: "Hannah Brandt", title: "Procurement Manager", role: "influencer" },
       ].entries()) {
         db.contact.create({
           id: `c-${deal.id}-${n + 2}`,
@@ -348,7 +353,7 @@ const ATTENTION: AttentionSeed[] = [
     suggestedAction: "Send the integration timeline",
     overdueDays: 9,
     notes: {
-      text: "Tom owns operations across four regional distribution sites. Their carrier portal and an SAP ERP are the two systems that must connect. He wants to know how long integration takes before he takes it to his IT lead. Price came up once; they have seen another vendor.",
+      text: "Tom owns operations across four regional distribution sites. Their carrier portal and an SAP ERP are the two systems that must connect. He wants to know how long integration takes before he takes it to his CTO. Price came up once; they have seen another vendor.",
       highlights: [
         "four regional distribution sites",
         "SAP ERP",
@@ -357,7 +362,7 @@ const ATTENTION: AttentionSeed[] = [
       ],
       openQuestion: "How long does integration take with SAP?",
       nextAction: "Send the integration timeline",
-      blocker: "IT lead has not been looped in yet",
+      blocker: "The CTO has not seen a timeline yet",
     },
     draftTopic: "Integration timeline",
     draftFact:
@@ -501,14 +506,16 @@ export function seedInteractionsAndTasks(ctx: SeedContext): void {
     ["solvex", "Send the proposal", -8, "sam", "done"],
   ];
   tasks.forEach(([dealId, title, due, ownerId, status], i) => {
-    db.task.create({
+    createTicket({
       id: `t-${i + 1}`,
+      key: `${TICKET_PREFIX}-${101 + i}`,
       dealId,
       title,
       dueAt: iso(addDays(ctx.now, due)),
       ownerId,
-      status,
+      column: status === "done" ? "done" : "todo",
       source: "manual",
+      createdAt: iso(addDays(ctx.now, due - 5)),
     });
   });
 }

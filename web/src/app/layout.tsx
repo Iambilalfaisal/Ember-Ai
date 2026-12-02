@@ -5,7 +5,7 @@ import { Providers } from "@/providers/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ember",
+  title: "Ember One",
   description: "Live answers on sales calls, summaries and follow-ups.",
 };
 

@@ -13,9 +13,17 @@ import {
 import { toast } from "sonner";
 
 const ROWS: { key: keyof Omit<NotificationPrefs, "digestHour">; label: string; hint: string }[] = [
-  { key: "digestInApp", label: "Morning digest in Ember", hint: "Shown at the top of Copilot." },
+  {
+    key: "digestInApp",
+    label: "Morning digest in Ember One",
+    hint: "Shown at the top of Copilot.",
+  },
   { key: "digestEmail", label: "Morning digest by email", hint: "Sent at the hour below." },
-  { key: "remindersInApp", label: "Reminders in Ember", hint: "Overdue next actions and tasks." },
+  {
+    key: "remindersInApp",
+    label: "Reminders in Ember One",
+    hint: "Overdue next actions and tasks.",
+  },
   { key: "remindersEmail", label: "Reminders by email", hint: "One email when something is due." },
 ];
 
@@ -37,7 +45,7 @@ export function PrefsDialog({ onClose }: { onClose: () => void }) {
       <DialogContent>
         <DialogTitle className="text-lg font-semibold text-coal">Digest and reminders</DialogTitle>
         <DialogDescription className="mt-1 text-sm text-smoke">
-          Choose how Ember reaches you. These are your own settings.
+          Choose how Ember One reaches you. These are your own settings.
         </DialogDescription>
         {isPending ? (
           <div className="mt-4 space-y-2" aria-busy="true">

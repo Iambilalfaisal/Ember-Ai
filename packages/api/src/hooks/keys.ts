@@ -24,4 +24,11 @@ export const keys = {
   audit: (filters?: object) => ["audit", filters ?? {}] as const,
   preferences: ["preferences"] as const,
   notifications: ["notifications"] as const,
+  briefing: (callId: string) => ["briefing", callId] as const,
+  report: (callId: string) => ["report", callId] as const,
+  source: (id: string) => ["source", id] as const,
+  members: ["members"] as const,
+  member: (id: string) => ["member", id] as const,
+  tickets: (filters?: object) => ["tickets", filters ?? {}] as const,
+  ticket: (key: string) => ["ticket", key] as const,
 };

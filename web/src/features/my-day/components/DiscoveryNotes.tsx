@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { HighlightedText } from "./HighlightedText";
 
-/** What the rep wrote on the discovery call, and what Ember pulled out of it. Collapsed until asked for. */
+/** What the rep wrote on the discovery call, and what Ember One pulled out of it. Collapsed until asked for. */
 export function DiscoveryNotes({ dealId }: { dealId: string }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();

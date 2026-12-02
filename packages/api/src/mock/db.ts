@@ -64,6 +64,16 @@ const models = {
     ownerId: String,
     status: String,
     source: String,
+    // Ticket fields. A task created before tickets existed has none of these and gets defaults.
+    key: nullable<string>(() => null),
+    type: nullable<string>(() => null),
+    priority: nullable<string>(() => null),
+    column: nullable<string>(() => null),
+    reporterKind: nullable<string>(() => null),
+    reporterId: nullable<string>(() => null),
+    createdAt: nullable<string>(() => null),
+    description: nullable<string>(() => null),
+    dataJson: nullable<string>(() => null),
   },
   notes: {
     dealId: primaryKey(String),
@@ -199,6 +209,27 @@ const models = {
     id: primaryKey(String),
     json: String,
   },
+  member: {
+    userId: primaryKey(String),
+    jobTitle: String,
+    workloadPct: Number,
+    availability: String,
+    skillsJson: String,
+  },
+  source: {
+    id: primaryKey(String),
+    kind: String,
+    title: String,
+    publisher: String,
+    date: String,
+    excerpt: String,
+  },
+  // Briefings, account profiles and person profiles: nested documents kept as JSON, keyed by kind.
+  profile: {
+    id: primaryKey(String),
+    kind: String,
+    json: String,
+  },
 };
 
 export type Models = typeof models;
@@ -217,6 +248,18 @@ export function clearDb(): void {
 }
 
 let counter = 0;
+let ticketNumber = 130;
+
+/** The next ticket key, for example NOVA-131. */
+export function nextTicketKey(prefix: string): string {
+  // Seeded tickets carry keys of their own, so never hand out a number a ticket already has.
+  const taken = db.task
+    .getAll()
+    .map((t) => Number(t.key?.slice(prefix.length + 1)))
+    .filter((n) => Number.isFinite(n));
+  ticketNumber = Math.max(ticketNumber, ...taken) + 1;
+  return `${prefix}-${ticketNumber}`;
+}
 
 /** Ids for rows created while the demo runs. Seeded rows have readable ids of their own. */
 export function nextId(prefix: string): string {
@@ -226,4 +269,5 @@ export function nextId(prefix: string): string {
 
 export function resetCounter(): void {
   counter = 0;
+  ticketNumber = 130;
 }

@@ -73,7 +73,7 @@ export function ReviewScreen({ callId }: { callId: string }) {
       onSuccess: (value) => {
         setResult(value);
         setConfirming(false);
-        toast(`Summary approved. ${plural(value.createdTasks.length, "task")} added.`);
+        toast(`Summary approved. ${plural(value.createdTasks.length, "task")} from this call.`);
       },
       onError: (error) => {
         setConfirming(false);
@@ -94,7 +94,8 @@ export function ReviewScreen({ callId }: { callId: string }) {
       {approved && result ? (
         <section aria-label="What approving did" className="space-y-3 border-y border-cinder py-4">
           <p className="text-sm font-medium text-coal">
-            {plural(result.createdTasks.length, "task")} added, and the opportunity is updated.
+            {plural(result.createdTasks.length, "task")} from this call, and the opportunity is
+            updated.
           </p>
           <ul className="space-y-1 text-sm text-coal">
             {result.createdTasks.map((task) => (
@@ -135,16 +136,8 @@ export function ReviewScreen({ callId }: { callId: string }) {
         <DialogContent>
           <DialogTitle className="text-xl">Approve this summary?</DialogTitle>
           <DialogDescription className="mt-2 text-sm text-smoke">
-            This adds{" "}
-            {plural(
-              summary.commitments.length +
-                (summary.nextAction &&
-                !summary.commitments.some((c) => c.text === summary.nextAction)
-                  ? 1
-                  : 0),
-              "task",
-            )}
-            , updates {call.company} and prepares a follow-up to {contactName}.
+            This logs the call, updates {call.company} and prepares a follow-up to {contactName}.
+            The tasks from the call are already on the board.
           </DialogDescription>
           <div className="mt-6 flex justify-end gap-2">
             <DialogClose asChild>

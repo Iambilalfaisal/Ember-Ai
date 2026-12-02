@@ -282,7 +282,7 @@ export function DealDetailScreen({ dealId }: { dealId: string }) {
                           { id: contact.id, body: { status: "opted_out" } },
                           {
                             onSuccess: () =>
-                              toast(`${contact.name} opted out. Ember will not contact them.`),
+                              toast(`${contact.name} opted out. Ember One will not contact them.`),
                             onError: () => toast.error("Couldn't save that. Try again."),
                           },
                         )

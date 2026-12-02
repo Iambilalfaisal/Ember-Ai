@@ -1,10 +1,12 @@
 "use client";
 
-import { useBrief, useCall, useDeal } from "@ember/api";
+import { useBrief, useBriefing, useCall, useDeal } from "@ember/api";
 import { ErrorState, Skeleton, Surface, buttonVariants, cn } from "@ember/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CONTACT_ROLE_LABEL } from "@/lib/contactRoles";
+import { BRIEFING_COPY } from "../briefingCopy";
+import { Briefing } from "../components/Briefing";
 import { CallHeader } from "../components/CallHeader";
 
 function Section({ title, items, ordered }: { title: string; items: string[]; ordered?: boolean }) {
@@ -27,10 +29,12 @@ function Section({ title, items, ordered }: { title: string; items: string[]; or
 export function BriefScreen({ callId }: { callId: string }) {
   const call = useCall(callId);
   const brief = useBrief(callId);
+  // The researched brief exists for the story call only; other calls fall back to the short brief.
+  const briefing = useBriefing(callId);
   // The people on the call and the part each plays in the decision, read from the deal's contacts.
   const deal = useDeal(call.data?.call.dealId ?? "");
 
-  if (call.isPending || brief.isPending) {
+  if (call.isPending || brief.isPending || briefing.isPending) {
     return (
       <div className="space-y-4" aria-busy="true">
         <Skeleton className="h-6 w-64" />
@@ -54,6 +58,28 @@ export function BriefScreen({ callId }: { callId: string }) {
   }
 
   const { call: info } = call.data;
+  if (briefing.data) {
+    const live = info.status === "live";
+    const action: ReactNode = live ? (
+      <Link href={`/live/${info.id}`} className={cn(buttonVariants({ variant: "primary" }))}>
+        {BRIEFING_COPY.liveNow}
+      </Link>
+    ) : info.status === "upcoming" ? (
+      <Link href={`/live/${info.id}`} className={cn(buttonVariants({ variant: "primary" }))}>
+        {BRIEFING_COPY.startCall}
+      </Link>
+    ) : (
+      <Link href={`/calls/${info.id}`} className={cn(buttonVariants({ variant: "secondary" }))}>
+        {BRIEFING_COPY.openCall}
+      </Link>
+    );
+    return (
+      <div className="space-y-6">
+        <CallHeader call={info} />
+        <Briefing bundle={briefing.data} action={action} />
+      </div>
+    );
+  }
   const b = brief.data;
   const startable = info.status === "upcoming" && info.scenarioId !== null;
   const action: ReactNode = startable ? (

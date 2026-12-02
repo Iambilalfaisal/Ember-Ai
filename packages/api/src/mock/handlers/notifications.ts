@@ -17,7 +17,8 @@ function notificationsFor(user: Viewer): NotificationList {
   const items: Omit<Notification, "read">[] = [];
 
   const calls = db.call
-    .findMany({ where: { status: { equals: "upcoming" } } })
+    .getAll()
+    .filter((c) => c.status !== "completed")
     .filter((c) => user.role !== "rep" || c.repId === user.id)
     .filter((c) => new Date(c.startsAt).toDateString() === getNow().toDateString())
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));

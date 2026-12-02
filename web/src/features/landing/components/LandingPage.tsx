@@ -10,7 +10,7 @@ import { Logo } from "./scenes";
 import { Scene3D } from "./Scene3D";
 import { FinalCta, Marquee, Modules, Problem, Proof, Story, Trust } from "./Sections";
 
-/** The public front door: tells the story of Ember, then opens the live demo. */
+/** The public front door: tells the story of Ember One, then opens the live demo. */
 export function LandingPage() {
   const root = useRef<HTMLDivElement | null>(null);
   useLandingMotion(root);
@@ -26,12 +26,12 @@ export function LandingPage() {
       </a>
       <header className="lp-nav">
         <div className="lp-wrap lp-nav-in">
-          <Link href="/" className="lp-brand" aria-label="Ember home">
+          <Link href="/" className="lp-brand" aria-label="Ember One home">
             <Logo />
-            <span>Ember</span>
+            <span>Ember One</span>
           </Link>
           <nav aria-label="Page" className="lp-nav-links">
-            <a href="#problem">Why Ember</a>
+            <a href="#problem">Why Ember One</a>
             <a href="#story">How it works</a>
             <a href="#product">Product</a>
             <a href="#trust">Trust</a>
@@ -60,7 +60,7 @@ export function LandingPage() {
         <div className="lp-wrap lp-footer-in">
           <span className="lp-brand">
             <Logo size={22} />
-            <span>Ember</span>
+            <span>Ember One</span>
           </span>
           <p>The demo runs on sample data. Nothing is recorded.</p>
         </div>

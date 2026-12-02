@@ -33,7 +33,7 @@ export function CloseReasonDialog({
           Why was {company} {word}?
         </DialogTitle>
         <DialogDescription className="mt-1 text-sm text-smoke">
-          Ember uses this to see what is working. It takes a second.
+          Ember One uses this to see what is working. It takes a second.
         </DialogDescription>
         <form
           className="mt-4 space-y-4"

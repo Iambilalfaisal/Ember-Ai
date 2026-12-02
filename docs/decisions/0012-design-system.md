@@ -5,7 +5,7 @@
 
 ## Context
 
-FE1 turns `docs/ui-design-prompt.md` into code: tokens, primitives and the Ember components, shown on a
+FE1 turns `docs/ui-design-prompt.md` into code: tokens, primitives and the Ember One components, shown on a
 `/design` route. Later screens build only from these, so the choices here carry through the whole demo.
 
 ## Decision

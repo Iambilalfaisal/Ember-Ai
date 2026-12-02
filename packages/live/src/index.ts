@@ -11,8 +11,11 @@ export type {
 } from "./session/types";
 export { liveReducer, initialLiveState, isMainCard } from "./state/reducer";
 export type {
+  CardActionId,
   LiveAction,
   LiveCard,
+  LiveNote,
+  SentimentPoint,
   LiveCardKind,
   LiveState,
   TranscriptEntry,

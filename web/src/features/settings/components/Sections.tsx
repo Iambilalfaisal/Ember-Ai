@@ -21,14 +21,14 @@ const CONSENT: { value: Settings["recordingConsent"]; label: string; description
   {
     value: "required",
     label: "Required",
-    description: "Ember only listens once every participant has agreed.",
+    description: "Ember One only listens once every participant has agreed.",
   },
   {
     value: "announce",
     label: "Announce",
-    description: "Ember tells participants the call is being transcribed, then listens.",
+    description: "Ember One tells participants the call is being transcribed, then listens.",
   },
-  { value: "off", label: "Off", description: "Ember does not listen to calls." },
+  { value: "off", label: "Off", description: "Ember One does not listen to calls." },
 ];
 
 const RETENTION = [30, 60, 90, 180, 365];
@@ -495,7 +495,7 @@ export function CompanyDefaults({ settings, canEdit }: { settings: Settings; can
     >
       <ReadOnlyNote canEdit={canEdit} />
       <p className="text-sm text-smoke">
-        Ember counts due dates in working days and sends the morning digest in this time zone.
+        Ember One counts due dates in working days and sends the morning digest in this time zone.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-detail text-smoke">

@@ -30,7 +30,7 @@ export const MORNING_STEPS: readonly Step[] = [
   {
     title: "Start the day with the digest",
     value:
-      "Ember reads the whole CRM overnight and tells Sam what matters before he opens anything else.",
+      "Ember One reads the whole CRM overnight and tells Sam what matters before he opens anything else.",
     action: "Read the digest: how many deals need him, how many next actions are late or missing.",
     say: "Nobody has to hunt through a pipeline. The first screen is already a plan for the day.",
     userId: "sam",
@@ -39,7 +39,7 @@ export const MORNING_STEPS: readonly Step[] = [
     dock: "right",
   },
   {
-    title: "Ember suggests, you approve",
+    title: "Ember One suggests, you approve",
     value:
       "Each suggestion shows why it exists, the facts behind it and exactly what approving will do.",
     action:
@@ -52,8 +52,9 @@ export const MORNING_STEPS: readonly Step[] = [
   },
   {
     title: "Every approval leaves a trail",
-    value: "The activity log records what changed, who approved it and whether Ember suggested it.",
-    action: "Find the Solvex entry: suggested by Ember, approved by Sam, with the time.",
+    value:
+      "The activity log records what changed, who approved it and whether Ember One suggested it.",
+    action: "Find the Solvex entry: suggested by Ember One, approved by Sam, with the time.",
     say: "This is what makes it safe to trust. You can always see what the copilot did and who allowed it.",
     userId: "sam",
     href: "/copilot",
@@ -85,9 +86,9 @@ export const MORNING_STEPS: readonly Step[] = [
   {
     title: "Answers on the call, with proof",
     value:
-      "Ember answers from the company's own documents, with the source, and says so when it does not know.",
+      "Ember One answers from the company's own documents, with the source. When they do not say, it labels its suggestion, and it holds sensitive questions.",
     action:
-      "Watch the cards arrive: an answer with its source, Not confirmed, and a price objection.",
+      "Watch the cards arrive: an answer with its source, a labelled general-knowledge suggestion, and a held question that becomes a task.",
     say: "No guessing and no “I'll get back to you”. Every answer carries a source.",
     userId: "sam",
     href: "/live/call-blue-harbor-live",
@@ -130,7 +131,8 @@ export const RESCUE_STEPS: readonly Step[] = [
   },
   {
     title: "One approval fixes it",
-    value: "Ember proposes who should take it and why, and does the setup once the lead agrees.",
+    value:
+      "Ember One proposes who should take it and why, and does the setup once the lead agrees.",
     action: "Approve “Assign to Jules Park and draft a first reply”.",
     say: "Assigning, the first reply and the log entry happen in one step.",
     userId: "priya",
@@ -153,7 +155,7 @@ export const RESCUE_STEPS: readonly Step[] = [
     value:
       "Older deals are revived when their reason to stall has passed, and never for anyone who opted out.",
     action: "Approve “Ridgeline's timing may have changed”. A draft and a task are prepared.",
-    say: "Revival is not a cold list. Ember says why now is a good time, and skips anyone who opted out.",
+    say: "Revival is not a cold list. Ember One says why now is a good time, and skips anyone who opted out.",
     userId: "jules",
     href: "/copilot",
     target: "copilot-suggestions",
@@ -164,7 +166,7 @@ export const RESCUE_STEPS: readonly Step[] = [
     value:
       "A WhatsApp or phone call is logged in seconds, its promises become tasks and the deal counts as contacted.",
     action: "Press Log a call, write what was said and one promise, then save.",
-    say: "Real selling happens on the phone. Ember learns from it as much as from a recorded call.",
+    say: "Real selling happens on the phone. Ember One learns from it as much as from a recorded call.",
     userId: "jules",
     href: "/deals/ridgeline",
     target: "deal-header",
