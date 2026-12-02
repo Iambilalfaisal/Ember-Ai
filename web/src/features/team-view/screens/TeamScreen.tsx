@@ -12,6 +12,8 @@ import {
 } from "@ember/ui";
 import { useScrollRestore, useUrlState } from "@/lib/useUrlState";
 import { PeopleView } from "../components/PeopleView";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { shortDate } from "@/lib/format";
 import { PEOPLE_COPY, STATUS_FILTERS, STATUS_LABEL, STATUS_TONE, type StatusFilter } from "../copy";
@@ -31,6 +33,7 @@ function OpportunitiesView() {
     ...(q.trim() && { q: q.trim() }),
   });
   const update = useUpdateDeal();
+  const router = useRouter();
   useScrollRestore(!isPending);
 
   const assign = (row: TeamRow, ownerId: string) => {
@@ -129,9 +132,23 @@ function OpportunitiesView() {
             </thead>
             <tbody className="divide-y divide-cinder">
               {data.rows.map((row) => (
-                <tr key={row.deal.id} className="min-h-14 align-top">
+                <tr
+                  key={row.deal.id}
+                  className="min-h-14 cursor-pointer align-top transition-instant hover:bg-ash"
+                  onClick={(event) => {
+                    // The company link is the real control. A click anywhere else on the row opens it too,
+                    // except on the owner select.
+                    if ((event.target as HTMLElement).closest("select, a, button")) return;
+                    router.push(`/deals/${row.deal.id}`);
+                  }}
+                >
                   <td className="py-3 pr-4">
-                    <p className="font-medium text-coal">{row.deal.company}</p>
+                    <Link
+                      href={`/deals/${row.deal.id}`}
+                      className="font-medium text-coal underline-offset-2 hover:text-iris hover:underline"
+                    >
+                      {row.deal.company}
+                    </Link>
                     <StageBadge stage={row.deal.stage} className="mt-1 capitalize" />
                   </td>
                   <td className="py-3 pr-4">

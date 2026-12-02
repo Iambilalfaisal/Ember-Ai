@@ -94,10 +94,13 @@ export type TranscriptLine = {
 export function TranscriptStream({
   lines,
   label = "Transcript",
+  large = false,
   className,
 }: {
   lines: TranscriptLine[];
   label?: string;
+  /** Bigger text, for a transcript that is the main thing on the screen. */
+  large?: boolean;
   className?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -124,10 +127,12 @@ export function TranscriptStream({
         <ol className="space-y-3 pr-2">
           {lines.map((line) => (
             <li key={line.id}>
-              <p className="text-xs font-medium text-smoke">{line.name}</p>
+              <p className={cn("font-medium text-smoke", large ? "text-detail" : "text-xs")}>
+                {line.name}
+              </p>
               <p
                 className={cn(
-                  "text-detail",
+                  large ? "text-sm" : "text-detail",
                   line.speaker === "client" ? "text-coal" : "text-smoke",
                 )}
               >

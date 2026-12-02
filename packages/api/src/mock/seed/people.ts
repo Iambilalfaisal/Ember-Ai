@@ -310,6 +310,10 @@ export function seedPeopleAndDeals(ctx: SeedContext): void {
 
 type AttentionSeed = {
   dealId: string;
+  /** Who it is for. Defaults to Sam. */
+  userId?: string;
+  /** Other people who see the same item, such as a lead or an admin keeping an eye on the deal. */
+  alsoFor?: string[];
   reason: string;
   suggestedAction: string;
   overdueDays: number;
@@ -327,6 +331,7 @@ type AttentionSeed = {
 const ATTENTION: AttentionSeed[] = [
   {
     dealId: "meridian",
+    alsoFor: ["priya", "alex"],
     reason:
       "Priya asked for ROI evidence on the discovery call. No next action has been set since.",
     suggestedAction: "Share the ROI case study",
@@ -349,6 +354,7 @@ const ATTENTION: AttentionSeed[] = [
   },
   {
     dealId: "blue-harbor",
+    alsoFor: ["priya", "alex", "rafael", "mei", "owen"],
     reason: "Tom asked about the integration timeline on the last call. No reply yet.",
     suggestedAction: "Send the integration timeline",
     overdueDays: 9,
@@ -385,6 +391,7 @@ const ATTENTION: AttentionSeed[] = [
   },
   {
     dealId: "solvex",
+    alsoFor: ["priya", "alex"],
     reason: "The proposal went out 8 days ago and nobody has replied.",
     suggestedAction: "Ask whether legal has questions",
     overdueDays: 3,
@@ -399,21 +406,41 @@ const ATTENTION: AttentionSeed[] = [
     draftFact:
       "The proposal was sent last week and includes the standard terms legal usually reviews.",
   },
+  {
+    dealId: "highline",
+    userId: "jules",
+    alsoFor: ["priya", "alex"],
+    reason: "Rosa agreed the scope yesterday and is waiting for the revised order form.",
+    suggestedAction: "Send the revised order form",
+    overdueDays: 1,
+    notes: {
+      text: "Rosa is the champion and wants the order form to include the second site. The open question is who signs it on their side. She would like to agree a signing date on the next call.",
+      highlights: ["second site", "who signs it", "signing date"],
+      openQuestion: "Who signs the order form?",
+      nextAction: "Send the revised order form",
+      blocker: "None",
+    },
+    draftTopic: "Revised order form",
+    draftFact: "The revised order form includes the second site, as agreed on the pricing call.",
+  },
 ];
 
 export function seedAttention(ctx: SeedContext): void {
   for (const item of ATTENTION) {
     const deal = DEALS.find((d) => d.id === item.dealId);
     if (!deal) continue;
-    db.myDay.create({
-      id: `md-${item.dealId}`,
-      dealId: item.dealId,
-      userId: "sam",
-      reason: item.reason,
-      suggestedAction: item.suggestedAction,
-      overdueDays: item.overdueDays,
-      state: "open",
-    });
+    const first = item.userId ?? "sam";
+    for (const userId of [first, ...(item.alsoFor ?? [])]) {
+      db.myDay.create({
+        id: userId === "sam" ? `md-${item.dealId}` : `md-${item.dealId}-${userId}`,
+        dealId: item.dealId,
+        userId,
+        reason: item.reason,
+        suggestedAction: item.suggestedAction,
+        overdueDays: item.overdueDays,
+        state: "open",
+      });
+    }
     if (item.notes) {
       db.notes.create({
         dealId: item.dealId,
@@ -430,7 +457,7 @@ export function seedAttention(ctx: SeedContext): void {
         company: deal.company,
         topic: item.draftTopic,
         fact: item.draftFact,
-        senderFirstName: "Sam",
+        senderFirstName: USERS.find((u) => u.id === first)?.name.split(" ")[0] ?? "Sam",
       },
       1,
     );

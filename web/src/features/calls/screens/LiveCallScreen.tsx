@@ -11,7 +11,16 @@ import {
   type LiveEvent,
   type LiveTaskBody,
 } from "@ember/api";
-import { Button, EmptyState, ErrorState, Segmented, Skeleton, buttonVariants, cn } from "@ember/ui";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Segmented,
+  Skeleton,
+  TranscriptStream,
+  buttonVariants,
+  cn,
+} from "@ember/ui";
 import {
   LivePanel,
   MockLiveSession,
@@ -248,7 +257,21 @@ function Stage({ call, events }: { call: Call; events: LiveEvent[] }) {
           participants={call.participants}
           onEnd={() => void endCall()}
           ending={end.isPending}
-        />
+          speaking={state.transcript.findLast((line) => !line.partial)?.name ?? null}
+        >
+          <h2 className="mb-2 text-sm font-semibold text-coal">{LIVE_COPY.transcript}</h2>
+          <TranscriptStream
+            label="Transcript"
+            large
+            className="min-h-0 flex-1 rounded-panel border border-cinder bg-paper p-4"
+            lines={state.transcript.map((line) => ({
+              id: line.id,
+              speaker: line.speaker,
+              name: line.name,
+              text: line.text,
+            }))}
+          />
+        </CallStage>
         <div data-tour="live-panel" className="flex min-h-0 flex-col">
           <LivePanel
             state={state}
@@ -258,6 +281,7 @@ function Stage({ call, events }: { call: Call; events: LiveEvent[] }) {
             onFeedback={feedback}
             onAsked={markAsked}
             onCardAction={onCardAction}
+            showTranscript={false}
             className="min-h-0 flex-1 rounded-panel border"
           />
         </div>

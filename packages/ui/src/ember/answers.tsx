@@ -341,7 +341,7 @@ export function GeneralKnowledgeCard({
       <p className="mt-3 text-detail text-smoke">Question</p>
       <p className="max-w-[60ch] text-sm text-coal">&ldquo;{question}&rdquo;</p>
       <p className="mt-3 text-detail text-smoke">Suggested answer, from general knowledge</p>
-      <p className="max-w-[60ch] text-base font-medium leading-[1.45] text-coal">{answer}</p>
+      <p className="max-w-[60ch] text-sm font-medium leading-[1.45] text-coal">{answer}</p>
       <p className="mt-3 text-detail text-smoke">Assumptions</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-coal">
         {assumptions.map((a) => (

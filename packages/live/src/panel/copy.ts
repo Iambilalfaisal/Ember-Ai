@@ -4,6 +4,7 @@ export const PANEL_COPY = {
   tabs: { cards: "Cards", tracker: "Call tracker" },
   trackerTab: (done: number, total: number) => `Call tracker, ${done} of ${total} covered`,
   listening: "Listening. Answers appear here when the client asks a question.",
+  clientAsked: (name: string) => `${name} asked:`,
   earlier: "Earlier on this call",
   actions: {
     task: "Create follow-up task",

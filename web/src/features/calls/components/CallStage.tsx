@@ -3,20 +3,37 @@
 import type { Participant } from "@ember/api";
 import { Button, cn } from "@ember/ui";
 import { Mic, MicOff, MonitorUp, Video, VideoOff } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 
-function Tile({ name, role, you }: { name: string; role: string; you?: boolean }) {
+function Tile({
+  name,
+  role,
+  you,
+  speaking,
+}: {
+  name: string;
+  role: string;
+  you?: boolean;
+  speaking?: boolean;
+}) {
   const initials = name
     .split(" ")
     .map((part) => part[0])
     .join("");
   return (
-    <figure className="flex aspect-video flex-1 flex-col items-center justify-center gap-2 rounded-panel border border-cinder bg-paper">
-      <Avatar initials={initials} className="size-14 text-base" />
-      <figcaption className="text-center">
-        <p className="text-sm font-medium text-coal">{you ? `${name} (you)` : name}</p>
-        <p className="text-detail text-smoke">{role}</p>
+    <figure
+      className={cn(
+        "flex min-w-0 items-center gap-3 rounded-panel border bg-paper p-3 transition-instant",
+        speaking ? "border-iris ring-1 ring-iris" : "border-cinder",
+      )}
+    >
+      <Avatar initials={initials} className="size-10 shrink-0 text-sm" />
+      <figcaption className="min-w-0">
+        <p className="truncate text-sm font-medium text-coal">{you ? `${name} (you)` : name}</p>
+        <p className="truncate text-detail text-smoke">
+          {speaking ? <span className="font-medium text-iris-ink">Speaking</span> : role}
+        </p>
       </figcaption>
     </figure>
   );
@@ -56,11 +73,17 @@ export function CallStage({
   participants,
   onEnd,
   ending,
+  speaking = null,
+  children,
   className,
 }: {
   participants: Participant[];
   onEnd: () => void;
   ending: boolean;
+  /** The name of whoever is talking right now, so their tile lights up. */
+  speaking?: string | null;
+  /** The live transcript, shown between the people and the controls. */
+  children?: ReactNode;
   className?: string;
 }) {
   const [mic, setMic] = useState(true);
@@ -70,13 +93,17 @@ export function CallStage({
   const rep = participants.find((p) => p.side === "rep");
 
   return (
-    <section aria-label="Call stage" className={cn("flex min-w-0 flex-col gap-4", className)}>
-      <div className="grid flex-1 content-center gap-4 sm:grid-cols-3">
+    <section
+      aria-label="Call stage"
+      className={cn("flex min-h-0 min-w-0 flex-col gap-4", className)}
+    >
+      <div className="grid gap-3 sm:grid-cols-3">
         {client.slice(0, 2).map((p) => (
-          <Tile key={p.name} name={p.name} role={p.role} />
+          <Tile key={p.name} name={p.name} role={p.role} speaking={p.name === speaking} />
         ))}
-        {rep ? <Tile name={rep.name} role={rep.role} you /> : null}
+        {rep ? <Tile name={rep.name} role={rep.role} you speaking={rep.name === speaking} /> : null}
       </div>
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Toggle
           on={mic}

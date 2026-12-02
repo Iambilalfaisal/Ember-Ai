@@ -170,6 +170,7 @@ export function LivePanel({
   onFeedback,
   onAsked,
   onCardAction,
+  showTranscript = true,
   className,
 }: {
   state: LiveState;
@@ -180,6 +181,8 @@ export function LivePanel({
   onFeedback: (cardId: string, verdict: Verdict) => void;
   onAsked: (cardId: string) => void;
   onCardAction?: CardActionHandler;
+  /** False when the transcript is shown somewhere else, so the cards get the whole height. */
+  showTranscript?: boolean;
   className?: string;
 }) {
   const onAction: CardActionHandler = onCardAction ?? (() => undefined);
@@ -187,6 +190,11 @@ export function LivePanel({
   const hero = main.at(-1);
   const earlier = main.slice(0, -1);
   const covered = checklist.filter((q) => state.covered.includes(q.id)).length;
+  // What the client said that this card answers, so the link between the call and the card is clear.
+  const prompt =
+    hero && !["general_knowledge", "sensitive_hold"].includes(hero.kind)
+      ? state.transcript.find((line) => line.id === hero.segmentId)
+      : undefined;
   const nextQuestion = state.cards.findLast((card) => card.kind === "next_question");
 
   return (
@@ -202,8 +210,10 @@ export function LivePanel({
           <ListeningIndicator state={paused ? "paused" : "listening"} />
           <CallTimer seconds={elapsedSec} />
         </div>
-        <ShareStatus hidden />
-        <ConsentStatus status="confirmed" />
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <ShareStatus hidden />
+          <ConsentStatus status="confirmed" />
+        </div>
       </header>
 
       <Tabs defaultValue="cards" className="flex min-h-0 flex-1 flex-col">
@@ -216,9 +226,15 @@ export function LivePanel({
             {PANEL_COPY.tabs.tracker}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="cards" className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+        <TabsContent value="cards" className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
           {hero ? (
-            <section aria-label="Current card" aria-live="polite">
+            <section aria-label="Current card" aria-live="polite" className="space-y-2">
+              {prompt ? (
+                <p className="text-detail text-smoke">
+                  {PANEL_COPY.clientAsked(prompt.name)}{" "}
+                  <span className="text-coal">&ldquo;{prompt.text}&rdquo;</span>
+                </p>
+              ) : null}
               <CardView card={hero} onFeedback={onFeedback} onAction={onAction} />
             </section>
           ) : (
@@ -233,21 +249,23 @@ export function LivePanel({
           ) : null}
           <History cards={earlier} onFeedback={onFeedback} onAction={onAction} />
         </TabsContent>
-        <TabsContent value="tracker" className="min-h-0 flex-1 overflow-y-auto">
+        <TabsContent value="tracker" className="min-h-0 flex-1 overflow-y-auto pb-4">
           <Tracker state={state} checklist={checklist} onAsked={onAsked} />
         </TabsContent>
       </Tabs>
 
-      <TranscriptStream
-        label="Transcript"
-        className="h-28 shrink-0 border-t border-cinder pt-3"
-        lines={state.transcript.map((line) => ({
-          id: line.id,
-          speaker: line.speaker,
-          name: line.name,
-          text: line.text,
-        }))}
-      />
+      {showTranscript ? (
+        <TranscriptStream
+          label="Transcript"
+          className="h-28 shrink-0 border-t border-cinder pt-3"
+          lines={state.transcript.map((line) => ({
+            id: line.id,
+            speaker: line.speaker,
+            name: line.name,
+            text: line.text,
+          }))}
+        />
+      ) : null}
     </aside>
   );
 }

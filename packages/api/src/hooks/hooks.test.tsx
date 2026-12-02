@@ -100,6 +100,6 @@ describe("hooks over the mock backend", () => {
     configureApi({ getUserId: () => "jules" });
     const jules = renderHook(() => useMyDay(), { wrapper: setup().wrapper });
     await waitFor(() => expect(jules.result.current.data).toBeDefined());
-    expect(jules.result.current.data?.items.map((i) => i.deal.id)).toEqual(["nimbus"]);
+    expect(jules.result.current.data?.items.map((i) => i.deal.id)).toContain("nimbus");
   });
 });

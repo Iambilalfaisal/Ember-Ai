@@ -35,13 +35,14 @@ export const clientParticipants = (call: Call) =>
   call.participants.filter((p) => p.side === "client");
 
 export const LIVE_COPY = {
-  scripted: "A scripted call. Nothing is recorded.",
+  scripted: "A scripted demo call. Nothing is recorded. Use Next client question to skip ahead.",
   play: "Play",
   pause: "Pause",
   restart: "Restart",
   speed: "Speed",
   nextQuestion: "Next client question",
   finished: "The script has finished. End the call to review the summary.",
+  transcript: "Live transcript",
   endFailed: "Couldn't end the call. Try again.",
   taskFailed: "Couldn't create the task. Try again.",
   taskCreated: (key: string) => `Task ${key} created`,

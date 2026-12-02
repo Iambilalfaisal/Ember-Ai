@@ -7,9 +7,10 @@ import { MemberScreen, TeamScreen } from "@/features/team-view";
 import { useSession } from "@/lib/session";
 import { Api, setupMockBackend } from "./helpers/mockApi";
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/tasks",
 }));
 
@@ -125,5 +126,20 @@ describe("The team view", () => {
     expect(screen.getByRole("region", { name: "Upcoming calls" })).toBeInTheDocument();
     const tasks = await screen.findByRole("region", { name: "Tasks" });
     expect(within(tasks).getAllByRole("link").length).toBeGreaterThan(0);
+  });
+});
+
+describe("The team view, opportunities", () => {
+  it("opens an opportunity from its company name and from anywhere else on its row", async () => {
+    useSession.setState({ userId: "priya" });
+    render(
+      <Api userId="priya">
+        <TeamScreen />
+      </Api>,
+    );
+    const link = await screen.findByRole("link", { name: "Solvex Manufacturing" });
+    expect(link).toHaveAttribute("href", "/deals/solvex");
+    await userEvent.click(within(link.closest("tr")!).getByText("Ask whether legal has questions"));
+    expect(push).toHaveBeenCalledWith("/deals/solvex");
   });
 });

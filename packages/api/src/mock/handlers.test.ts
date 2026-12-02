@@ -252,7 +252,7 @@ describe("pipeline and assignment", () => {
     await api.deals.update("nimbus", { ownerId: "jules" });
     as("jules");
     const myDay = await api.myDay.get();
-    expect(myDay.items.map((i) => i.deal.id)).toEqual(["nimbus"]);
+    expect(myDay.items.map((i) => i.deal.id)).toContain("nimbus");
     expect(myDay.items[0]?.hasDraft).toBe(true);
     as("priya");
     expect((await api.team.get()).rows.find((r) => r.deal.id === "nimbus")?.deal.status).toBe(
@@ -414,6 +414,18 @@ describe("the copilot data foundation", () => {
 });
 
 describe("the copilot module", () => {
+  it("has something to suggest and something that needs attention for every person who can sign in", async () => {
+    for (const id of ["sam", "jules", "priya", "alex", "rafael", "mei", "owen"]) {
+      as(id);
+      const [digest, suggestions] = await Promise.all([
+        api.copilot.digest(),
+        api.copilot.suggestions(),
+      ]);
+      expect(suggestions.filter((s) => s.state === "pending").length, id).toBeGreaterThan(0);
+      expect(digest.counts.needYou, id).toBeGreaterThan(0);
+    }
+  });
+
   it("builds the morning digest from the same fields My Day uses", async () => {
     const digest = await api.copilot.digest();
     expect(digest.counts.needYou).toBe(4);
