@@ -79,7 +79,14 @@ export function route<Body = undefined>(
       }
       if (error instanceof ZodError) {
         return HttpResponse.json(
-          { error: { code: "invalid_request", message: "The request wasn't valid." } },
+          {
+            error: {
+              code: "invalid_request",
+              // Name the first field that failed, so a bad record in the demo data is easy to find.
+              message:
+                `The request wasn't valid. ${error.issues[0]?.path.join(".") ?? ""} ${error.issues[0]?.message ?? ""}`.trim(),
+            },
+          },
           { status: 400 },
         );
       }

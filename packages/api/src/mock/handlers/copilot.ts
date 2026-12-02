@@ -166,11 +166,16 @@ export const copilotHandlers = [
     run: ({ user }) => {
       const rows = db.suggestion.findMany({ where: { userId: { equals: user.id } } });
       const order = { pending: 0, approved: 1, dismissed: 2 } as Record<string, number>;
-      return z
-        .array(Suggestion)
-        .parse(
-          rows.map(toSuggestion).sort((a, b) => (order[a.state] ?? 3) - (order[b.state] ?? 3)),
-        );
+      // One bad demo record must never take the whole Copilot page down: skip it and say so.
+      const good: Suggestion[] = [];
+      for (const row of rows) {
+        try {
+          good.push(toSuggestion(row));
+        } catch (error) {
+          console.warn(`[ember] skipped suggestion ${row.id}`, error);
+        }
+      }
+      return good.sort((a, b) => (order[a.state] ?? 3) - (order[b.state] ?? 3));
     },
   }),
 
