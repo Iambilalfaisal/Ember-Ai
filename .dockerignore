@@ -1,0 +1,21 @@
+# Context for web/Dockerfile (repo root). The backend has its own backend/.dockerignore.
+.git
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+backend
+desktop
+eval
+contracts
+docs
+infra
+spikes
+database
+"Claude outputs"
+*.zip
+*.tgz
+.tmp-*
+.ruff_cache

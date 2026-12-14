@@ -27,5 +27,86 @@ services:
       timeout: 3s
       retries: 10
 
+  # ---- Application services -------------------------------------------------------------
+  # Off by default so `uv run poe dev` still starts only Postgres and Redis.
+  # Everything for QA, one command (from the repo root):
+  #   docker compose -f infra/docker-compose.yml --profile app up --build
+  # Settings come from ../.env when it exists (secrets such as EMBER_AI__OPENAI_API_KEY and
+  # EMBER_AUTH__DEV_SIGNING_KEY); the values under `environment:` win, because inside the
+  # compose network Postgres and Redis are reached by service name, not localhost.
+
+  migrate:
+    profiles: ["app"]
+    build: &backend-build
+      context: ../backend
+    image: ember-backend:local
+    command: ["alembic", "upgrade", "head"]
+    env_file: &app-env-file
+      - path: ../.env
+        required: false
+    environment: &app-env
+      EMBER_ENV: local
+      EMBER_DB__URL: postgresql+asyncpg://ember:ember@postgres:5432/ember
+      EMBER_REDIS__URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    profiles: ["app"]
+    build: *backend-build
+    image: ember-backend:local
+    env_file: *app-env-file
+    environment: *app-env
+    ports:
+      - "8000:8000"
+    depends_on: &app-deps
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  realtime:
+    profiles: ["app"]
+    build: *backend-build
+    image: ember-backend:local
+    command: ["uvicorn", "--factory", "ember.entrypoints.realtime:create_app", "--host", "0.0.0.0", "--port", "8001"]
+    env_file: *app-env-file
+    environment: *app-env
+    ports:
+      - "8001:8001"
+    depends_on: *app-deps
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/health/live', timeout=2).status == 200 else 1)"]
+      interval: 15s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+
+  worker:
+    profiles: ["app"]
+    build: *backend-build
+    image: ember-backend:local
+    command: ["taskiq", "worker", "ember.entrypoints.worker:create_broker"]
+    env_file: *app-env-file
+    environment: *app-env
+    depends_on: *app-deps
+    healthcheck:
+      disable: true
+
+  web:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+      args:
+        # Mock data (MSW) by default; set to "live" with NEXT_PUBLIC_API_URL once the app is wired to the API.
+        NEXT_PUBLIC_API_MODE: ${NEXT_PUBLIC_API_MODE:-mock}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
+    image: ember-web:local
+    ports:
+      - "3000:3000"
+
 volumes:
   postgres-data:
