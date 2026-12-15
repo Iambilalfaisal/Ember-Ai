@@ -1,0 +1,18 @@
+name: ember-web
+
+# Runs the web app in Docker (mock data by default). The backend has its own compose file in the
+# EmberOne-Backend repository. Start with:  docker compose up --build
+# To point at a running backend instead of mock data:
+#   NEXT_PUBLIC_API_MODE=live NEXT_PUBLIC_API_URL=http://localhost:8000 docker compose up --build
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_MODE: ${NEXT_PUBLIC_API_MODE:-mock}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
+    image: ember-web:local
+    ports:
+      - "3000:3000"

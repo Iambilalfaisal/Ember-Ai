@@ -1,4 +1,4 @@
-# Context for web/Dockerfile (repo root). The backend has its own backend/.dockerignore.
+# Context for web/Dockerfile (repo root).
 .git
 **/node_modules
 **/.next
@@ -6,12 +6,9 @@
 .env
 .env.*
 !.env.example
-backend
-desktop
-eval
 contracts
+desktop
 docs
-infra
 spikes
 database
 "Claude outputs"
